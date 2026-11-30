@@ -104,7 +104,7 @@ public class SecurityConfig {
 
         // Terapkan khusus endpoint menu
         source.registerCorsConfiguration(
-                "/api/menu",
+                "/api/**",
                 configuration
         );
 
@@ -137,7 +137,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/auth/csrf",
-                                "/api/menu",
+                                "/api/**",
                                 "/api/events",
                                 "/api/facilities",
                                 "/api/branches"

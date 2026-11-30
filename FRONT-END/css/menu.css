@@ -187,36 +187,65 @@ font-weight: 400;
   display: block;
 }
 
+body[data-page="menu"] {
+  --menu-footer-bg: #e9dccb;
+}
+
 body[data-page="menu"] .menu-endnote {
-  margin-top: clamp(32px, 6vw, 80px);
-  background: var(--paper);
+  --endnote-paper: var(--paper, #f5f1e9);
+  --endnote-brown: #5c3826;
+  --endnote-clay: #803f2b;
+  --endnote-ink: #fff7e9;
+
+  margin-top: clamp(16px, 3vw, 36px);
+  background: var(--endnote-paper);
 }
 
 body[data-page="menu"] .menu-endnote__art {
-  padding-block: clamp(16px, 3vw, 36px);
+  position: relative;
+  z-index: 1;
+  width: min(92%, 760px);
+  margin-inline: auto;
+  margin-bottom: calc(-1 * min(6.8vw, 56px));
+  pointer-events: none;
 }
 
 body[data-page="menu"] .menu-endnote__art img {
   display: block;
-  width: min(100%, 1080px);
+  width: 100%;
   height: auto;
-  margin-inline: auto;
-  mix-blend-mode: multiply;
 }
 
 body[data-page="menu"] .menu-endnote__banner {
   position: relative;
   isolation: isolate;
   display: grid;
-  place-items: center;
-  align-content: center;
+  justify-items: center;
   gap: 8px;
-  min-height: clamp(124px, 14vw, 180px);
-  padding: 24px 20px;
-  background: var(--espresso, #2b1a12);
-  color: #fff9f2;
+  padding: clamp(18px, 3vw, 38px) 20px clamp(72px, 8vw, 120px);
+  background: linear-gradient(
+    to bottom,
+    var(--endnote-brown) 0 42%,
+    #946e57 66%,
+    #c6ab94 85%,
+    var(--menu-footer-bg) 100%
+  );
+  color: var(--endnote-ink);
   text-align: center;
   text-decoration: none;
+}
+
+body[data-page="menu"] .menu-endnote__wave {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: clamp(18px, 3vw, 38px);
+  transform: translateY(-100%);
+  fill: var(--endnote-brown);
+  transition: fill .3s ease;
+  pointer-events: none;
 }
 
 body[data-page="menu"] .menu-endnote__banner::before {
@@ -224,20 +253,26 @@ body[data-page="menu"] .menu-endnote__banner::before {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(rgb(255 249 242 / 20%) .65px, transparent .8px)
-      0 0 / 5px 5px,
-    linear-gradient(110deg, #672d22, #963e29 56%, #703023);
+  background: linear-gradient(
+    to bottom,
+    var(--endnote-clay) 0 42%,
+    #ac7d65 66%,
+    #cfb39d 85%,
+    var(--menu-footer-bg) 100%
+  );
   opacity: 0;
   transition: opacity .3s ease;
+  pointer-events: none;
 }
 
 body[data-page="menu"] .menu-endnote__title {
-  font: 600 clamp(1.9rem, 4vw, 3.5rem)/1.1 var(--serif, Georgia, serif);
+  margin: 0;
+  color: inherit;
+  font: 600 clamp(1.7rem, 4vw, 3.5rem)/1.12 var(--serif, Georgia, serif);
 }
 
 body[data-page="menu"] .menu-endnote__link {
-  font: 600 .95rem/1.4 "Rethink Sans", var(--sans, sans-serif);
+  font: 600 .9rem/1.4 "Rethink Sans", var(--sans, sans-serif);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -246,56 +281,23 @@ body[data-page="menu"] .menu-endnote__link {
   body[data-page="menu"] .menu-endnote__banner:hover::before {
     opacity: 1;
   }
-}
 
-body[data-page="menu"] .menu-endnote__banner:focus-visible::before,
-body[data-page="menu"] .menu-endnote__banner:active::before {
-  opacity: 1;
-}
-
-body[data-page="menu"] .menu-endnote__banner:focus-visible {
-  outline: 2px solid #fff9f2;
-  outline-offset: -6px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  body[data-page="menu"] .menu-endnote__banner::before {
-    transition: none;
+  body[data-page="menu"] .menu-endnote__banner:hover .menu-endnote__wave {
+    fill: var(--endnote-clay);
   }
 }
 
-body[data-page="menu"] {
-  --menu-footer-bg: #e9dccb; /* Gunakan warna latar footer yang persis sama */
-}
-
-body[data-page="menu"] .menu-endnote__banner {
-  color: #fff9f2;
-  padding-bottom: clamp(58px, 6vw, 90px);
-  border-bottom: 0;
-  box-shadow: none;
-  background: linear-gradient(
-    to bottom,
-    #683d2e 0%,
-    #683d2e 60%,
-    #a17a65 78%,
-    var(--menu-footer-bg) 100%
-  );
-}
-
-body[data-page="menu"] .menu-endnote__banner::before {
-  background:
-    radial-gradient(rgb(255 249 242 / 18%) .6px, transparent .9px)
-      0 0 / 5px 5px,
-    linear-gradient(to bottom, #a34f36 0%, #a34f36 66%, #b98870 100%);
-  mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
-}
-
-body[data-page="menu"] .menu-endnote__banner::after {
-  content: none;
-}
-
 body[data-page="menu"] .menu-endnote__banner:focus-visible {
-  outline-color: #fff9f2;
+  outline: 2px solid var(--endnote-ink);
+  outline-offset: -5px;
+}
+
+body[data-page="menu"] .menu-endnote__banner:focus-visible::before {
+  opacity: 1;
+}
+
+body[data-page="menu"] .menu-endnote__banner:focus-visible .menu-endnote__wave {
+  fill: var(--endnote-clay);
 }
 
 body[data-page="menu"] #site-footer {
@@ -303,3 +305,49 @@ body[data-page="menu"] #site-footer {
   border-top: 0;
   box-shadow: none;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="menu"] .menu-endnote__wave,
+  body[data-page="menu"] .menu-endnote__banner::before {
+    transition: none;
+  }
+}
+
+body[data-page="menu"] {
+  /* Sesuaikan jika tinggi header di base.css memakai variabel lain. */
+  --menu-sticky-top: calc(var(--nav-h, 72px) + 12px);
+}
+
+/* kategori ttp keliatan **/
+body[data-page="menu"] {
+  --menu-chip-top: var(--nav-h, 72px);
+}
+
+body[data-page="menu"]
+  :is(#menu-makanan, #menu-minuman) > .wrap > .menu-category-nav:not([hidden]) {
+  position: sticky;
+  top: var(--menu-chip-top);
+  z-index: 20;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  margin-bottom: 12px;
+  padding: 9px 2px;
+  background: var(--paper, #f5f1e9);
+  border-bottom: 1px solid var(--line, #d9cbbb);
+}
+
+body[data-page="menu"]
+  :is(#menu-makanan, #menu-minuman) .menu-category-nav .mchip {
+  flex: 0 0 auto;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+body[data-page="menu"] :is(#menu-makanan, #menu-minuman) .mcat {
+  /* Sisakan ruang untuk header dan chip saat lompat ke kategori. */
+  scroll-margin-top: calc(var(--menu-chip-top) + 76px);
+}
+
+/* parallax**/

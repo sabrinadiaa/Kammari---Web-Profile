@@ -1606,7 +1606,7 @@ document.addEventListener("click", function (event) {
     // AMBIL DATA DARI SPRING BOOT
     try {
       const response = await fetch(
-        "/api/menu?branch=gresik",
+        "http://localhost:8080/api/menu?branch=gresik",
         { cache: "no-store" }
       );
 

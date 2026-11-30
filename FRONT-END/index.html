@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="css/home.css">
   <link rel="stylesheet" href="css/menu.css">
   <link rel="stylesheet" href="css/event.css">
+  <link rel="stylesheet" href="css/menu-favorit.css?v=1">
 </head>
 
 <body data-page="home">
@@ -302,111 +303,39 @@
 
 
     <!-- KAMMARI FOOD GALLERY -->
-    <section class="section fg-section" id="menu-favorit">
-      <div class="wrap">
+    <section class="mf" id="menu-favorit" data-state="loading" aria-label="Menu favorit">
+      <div class="mf__bg" aria-hidden="true"></div>
 
-        <!-- Judul -->
-        <div class="fg-head">
-          <div class="fg-intro">
-            <p>
-              Setiap sajian punya cerita dan cita rasa tersendiri.
-              Temukan pilihan favorit yang selalu menemani
-              momen hangat di Kammari.
-            </p>
-          </div>
+      <div class="mf__stage">
+        <!-- Sisi kiri: tulisan besar + roda piring + panah -->
+        <div class="mf__art" id="mf-art">
+          <span class="mf-tag">GOOD FOOD, GOOD MOMENTS.</span>
+          <div class="mf-titlebox" aria-hidden="true"><div class="mf-bigtitle">Tasty<span>Delicious</span></div></div>
 
-          <div class="fg-title-wrap">
-            <h2 class="fg-title">
-              Menu yang paling <br>
-              <em>sering dipesan.</em>
-            </h2>
-          </div>
+          <div class="mf-wheel" id="mf-wheel" aria-hidden="true"></div>
+
+          <button type="button" class="mf-arrow mf-arrow--prev" id="mf-prev" aria-label="Menu sebelumnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button type="button" class="mf-arrow mf-arrow--next" id="mf-next" aria-label="Menu berikutnya">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
         </div>
 
-        <!-- Galeri dinamis dari database -->
-        <div class="fg-gallery" id="food-gallery">
-          <p class="fg-status" id="fg-status" role="status">
-            Memuat pilihan menu favorit...
-          </p>
+        <!-- Sisi kanan: info menu yang aktif (diisi dari database) -->
+        <div class="mf-info">
 
-          <div class="fg-layout" id="fg-layout" hidden>
+          <p class="mf-status" id="mf-status" role="status">Memuat pilihan menu favorit...</p>
 
-            <!-- FOTO MENU UTAMA -->
-            <figure class="fg-main">
-              <img id="fg-main-img" alt="">
-
-              <div class="fg-image-fallback" id="fg-image-fallback" hidden>
-                Kammari
-              </div>
-
-              <figcaption class="fg-main__caption">
-                <span class="fg-main__line"></span>
-                FROM OUR KITCHEN
-              </figcaption>
-            </figure>
-
-            <!-- INFORMASI MENU -->
-            <div class="fg-info">
-
-              <div class="fg-detail">
-                <span class="fg-number" id="fg-number">
-                  01 / 05 — MOST LOVED
-                </span>
-
-                <h3 id="fg-name">Nama menu</h3>
-
-                <strong class="fg-price" id="fg-price">
-                  Rp 0
-                </strong>
-
-                <div class="fg-divider"></div>
-
-                <p class="fg-description" id="fg-description">
-                  Deskripsi menu Kammari.
-                </p>
-              </div>
-
-              <!-- DUA FOTO MENU BERIKUTNYA -->
-              <div class="fg-more">
-                <p class="fg-more__label">
-                  JELAJAHI RASA LAINNYA
-                </p>
-
-                <div class="fg-previews" id="fg-previews">
-                </div>
-
-                <!-- Navigasi -->
-                <div class="fg-navigation">
-                  <span class="fg-counter" id="fg-counter">
-                    01 / 05
-                  </span>
-
-                  <div class="fg-arrows">
-                    <button type="button" class="fg-arrow" id="fg-prev" aria-label="Menu sebelumnya">
-                      &#8592;
-                    </button>
-
-                    <button type="button" class="fg-arrow" id="fg-next" aria-label="Menu berikutnya">
-                      &#8594;
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-            </div>
+          <div class="mf-item" id="mf-item" aria-live="polite" hidden>
+            <span class="mf-count" id="mf-count"></span>
+            <h3 id="mf-name"></h3>
+            <strong class="mf-price" id="mf-price"></strong>
+            <p class="mf-desc" id="mf-desc"></p>
           </div>
+
+          <a class="mf-btn" href="menu.html">Lihat semua menu</a>
         </div>
-
-        <!-- Bagian bawah -->
-        <div class="fg-bottom">
-          <span>GOOD FOOD, GOOD MOMENTS.</span>
-
-          <a href="menu.html" class="fg-all-link">
-            Lihat semua menu
-            <span aria-hidden="true">&#8599;</span>
-          </a>
-        </div>
-
       </div>
     </section>
 
@@ -738,6 +667,7 @@
   <script src="js/core.js?v=20261118"></script>
   <script src="js/menu.js"></script>
   <script src="js/home.js"></script>
+  <script src="js/menu-favorit.js?v=1"></script>
   <script src="js/events.js"></script>
 </body>
 

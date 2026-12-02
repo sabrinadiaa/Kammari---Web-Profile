@@ -595,7 +595,7 @@ async function loadEventsFromDatabase() {
 
   try {
     const response = await fetch(
-      "/api/events",
+      "http://localhost:8080/api/events",
       { cache: "no-store" }
     );
 

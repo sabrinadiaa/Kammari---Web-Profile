@@ -1,6 +1,5 @@
 <!doctype html>
 <html lang="id">
-
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,155 +7,116 @@
   <meta name="description" content="Menu kopi, non-kopi, roti, dan makanan Kammari di Gresik dan Surabaya.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..600,0..100,0..1;1,9..144,300..600,0..100,0..1&family=Hanken+Grotesk:wght@400;500;600&display=swap"
-    rel="stylesheet">
-
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/menu.css">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..600,0..100,0..1;1,9..144,300..600,0..100,0..1&family=Hanken+Grotesk:wght@400;500;600&family=Rethink+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- naikkan ?v= setiap CSS diubah. Jangan taruh tag script di head -->
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/menu.css?v=16">
+  <link rel="stylesheet" href="css/menu-motion.css?v=11">
 </head>
-
 <body data-page="menu">
   <header id="site-header"></header>
-
   <main>
 
-    <!-- ===== HERO ===== -->
+    <!-- HERO -->
     <section class="menu-hero">
       <div class="wrap menu-hero__grid">
         <div class="menu-hero__text">
-          <p class="eyebrow">Menu Kami</p>
-          <h1 class="h-xl">Nikmati Racikan<br>Terbaik Setiap Hari</h1>
-          <p class="menu-hero__sub">Diseduh dengan hati • Hangat &amp; autentik</p>
-          <p class="lede">
-            Dari biji kopi pilihan nusantara hingga hidangan dapur rumahan yang
-            menemani obrolan panjangmu di cabang Surabaya maupun Gresik.
-          </p>
-
-          <!-- Pemilih cabang (menggantikan tombol "Lihat Menu").
-               data-branch & aria-pressed dipakai menu.js, jangan diubah -->
+          <h1>
+            <span class="menu-hero__title-top">
+              Dari Dapur
+              <span class="kammari-logo" role="img" aria-label="Kammari"></span>
+            </span>
+            <span class="menu-hero__title-bottom">
+              Mengalun Rasa dalam<br>
+              Setiap Hidangan
+            </span>
+          </h1>
+          <p class="lede">Kaki555 menghadirkan hidangan lezat dengan harga bersahabat, serta penawaran spesial melalui paket menu yang menarik.</p>
           <div class="menu-hero__pick">
             <p class="menu-hero__pick-label">Pilih cabang untuk melihat menu</p>
-            <div class="segmented" id="branch-toggle" role="group" aria-label="Pilih cabang">
-              <button data-branch="surabaya" aria-pressed="false">Surabaya</button>
-              <button data-branch="gresik" aria-pressed="false">Gresik</button>
+            <div class="segmented" role="group" aria-label="Pilih cabang">
+              <button type="button" data-branch="surabaya" aria-pressed="false">Surabaya</button>
+              <button type="button" data-branch="gresik" aria-pressed="false">Gresik</button>
             </div>
           </div>
         </div>
-
-        <!-- Kartu carousel: diisi otomatis dari database oleh menu.js -->
-        <div class="menu-hero__carousel">
-          <button class="car-btn" id="car-prev" aria-label="Sebelumnya">&lsaquo;</button>
-          <div class="car-track" id="car-track"></div>
-          <button class="car-btn" id="car-next" aria-label="Berikutnya">&rsaquo;</button>
-        </div>
       </div>
-
-      <!-- Gelombang bawah hero -->
-      <div class="menu-hero__wave" aria-hidden="true">
-        <svg viewBox="0 0 1440 120" preserveAspectRatio="none">
-          <path d="M0,70 C240,20 480,20 720,60 C960,100 1200,100 1440,40 L1440,120 L0,120 Z" fill="currentColor" />
-        </svg>
-      </div>
-
     </section>
 
-    <div id="menu-page">
+    <p class="wrap menu-status" id="menu-status" aria-live="polite" hidden></p>
 
-      <!-- ===== Detail cabang (muncul setelah memilih cabang) ===== -->
-      <section class="branch-detail" id="branch-detail" hidden>
-        <div class="wrap bd__top">
-          <div class="bd__left">
-            <p class="crumb">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              Menu <span>/</span> <b id="bd-crumb"></b>
-            </p>
-            <h2 class="h-xl" id="bd-title"></h2>
-
-            <div class="pills" role="group" aria-label="Pilih cabang">
-              <button class="pill" data-branch="surabaya" aria-pressed="false">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l1-5h14l1 5M4 10v10h16V10M4 10a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-                Surabaya
-              </button>
-              <button class="pill" data-branch="gresik" aria-pressed="false">
-                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10l1-5h14l1 5M4 10v10h16V10M4 10a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 10M10 20v-5h4v5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" /></svg>
-                Gresik
-              </button>
-            </div>
-          </div>
-          <p class="bd__desc" id="bd-desc"></p>
+    <!-- MAKANAN -->
+    <section class="section" id="menu-makanan">
+      <div class="wrap">
+        <div class="venue__intro">
+          <span class="kicker" data-count>Makanan</span>
+          <h2 class="h-lg">Makanan</h2>
         </div>
-
-        <!-- Menu Andalan: dari kolom is_recommended, kalau kosong diambil menu minuman berfoto pertama -->
-        <div class="feature" id="feature" hidden>
-          <div class="wrap">
-            <div class="feature__card">
-              <div class="feature__bg" aria-hidden="true"></div>
-              <div class="feature__photo" id="ft-art" aria-hidden="true"></div>
-
-              <svg class="feature__wave" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M0,0 H1440 V10 C1190,52 900,56 640,40 C400,26 200,44 0,58 Z" fill="currentColor" />
-              </svg>
-
-              <div class="feature__text">
-                <p class="eyebrow">Menu Andalan</p>
-                <h3 id="ft-name"></h3>
-                <p id="ft-desc"></p>
-                <a href="#menu-minuman" class="btn-light" id="ft-more">Lihat Detail <span aria-hidden="true">&rarr;</span></a>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ===== Tab Makanan / Minuman ===== -->
-      <div class="menu-tabs">
-        <div class="wrap menu-tabs__row">
-          <a href="#menu-makanan" class="mtab is-active" data-tab="makanan">Makanan</a>
-          <a href="#menu-minuman" class="mtab" data-tab="minuman">Minuman</a>
-          <span class="menu-tabs__line" aria-hidden="true"></span>
-        </div>
+        <nav class="menu-category-nav" id="menu-cats-makanan" aria-label="Kategori makanan"></nav>
+        <div class="mlist"></div>
       </div>
+    </section>
 
-      <p class="wrap menu-status" id="menu-status" aria-live="polite">Memuat menu...</p>
-
-      <!-- ===== Daftar menu ===== -->
-      <section class="menu-list" id="menu-makanan" data-group="makanan">
-        <div class="wrap">
-          <div class="menu-list__head">
-            <h2 class="h-lg">Menu Makanan</h2>
-            <div class="mchips" role="group" aria-label="Kategori makanan"></div>
-          </div>
-          <div class="mslider">
-            <button class="mnav" data-dir="-1" aria-label="Sebelumnya">&lsaquo;</button>
-            <div class="mviewport"><div class="mtrack"></div></div>
-            <button class="mnav" data-dir="1" aria-label="Berikutnya">&rsaquo;</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="menu-list" id="menu-minuman" data-group="minuman">
-        <div class="wrap">
-          <div class="menu-list__head">
-            <h2 class="h-lg">Menu Minuman</h2>
-            <div class="mchips" role="group" aria-label="Kategori minuman"></div>
-          </div>
-          <div class="mslider">
-            <button class="mnav" data-dir="-1" aria-label="Sebelumnya">&lsaquo;</button>
-            <div class="mviewport"><div class="mtrack"></div></div>
-            <button class="mnav" data-dir="1" aria-label="Berikutnya">&rsaquo;</button>
-          </div>
-        </div>
-      </section>
-
-      <div style="height:clamp(72px,10vw,140px)"></div>
+    <!-- PEMISAH FOTO (satu blok saja) -->
+    <div class="menu-divider" id="menu-divider">
+      <img class="menu-divider__image" src="assets/menu-seasonal/heroPage1.jpeg" alt="" decoding="async">
+      <div class="menu-divider__overlay"></div>
+      <div class="menu-divider__content">
+        <span class="kammari-logo" role="img" aria-label="Kammari Cafe & Roastery"></span>
+      </div>
     </div>
+
+    <!-- MINUMAN -->
+    <section class="section" id="menu-minuman">
+      <div class="wrap">
+        <div class="venue__intro">
+          <span class="kicker" data-count>Minuman</span>
+          <h2 class="h-lg">Minuman</h2>
+        </div>
+        <nav class="menu-category-nav" id="menu-cats-minuman" aria-label="Kategori minuman"></nav>
+        <div class="mlist"></div>
+      </div>
+    </section>
+     <section class="menu-endnote" aria-labelledby="menu-endnote-title">
+  <div class="menu-endnote__art" aria-hidden="true">
+    <img
+      src="assets/menu-seasonal/menu-endnote-art.png"
+      alt=""
+      width="2172"
+      height="724"
+      loading="lazy"
+      decoding="async"
+    >
+  </div>
+
+  <a class="menu-endnote__banner" href="#menu-makanan">
+    <svg
+      class="menu-endnote__wave"
+      viewBox="0 0 1440 40"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M0 24 C90 24 125 8 205 8 S335 30 425 30
+               S555 12 645 12 S765 28 855 28 S985 7 1075 7
+               S1195 28 1285 28 S1380 14 1440 18 V40 H0 Z"/>
+    </svg>
+
+    <h2 class="menu-endnote__title" id="menu-endnote-title">
+      Dari dapur ke meja.
+    </h2>
+  </a>
+</section>
   </main>
-
   <footer id="site-footer"></footer>
-  <script src="js/core.js"></script>
-  <script src="js/menu.js"></script>
-  <script src="js/home.js"></script>
-</body>
 
+  <!-- Script: hanya di sini, satu kali, urutan ini -->
+  <script src="js/core.js"></script>
+  <script src="js/menu.js?v=7"></script>
+  <script src="js/menu-motion.js?v=11"></script>
+  <script>
+    const wa = document.getElementById("reserve-wa");
+    if (wa && typeof WA_LINK !== "undefined") wa.href = WA_LINK;
+  </script>
+</body>
 </html>

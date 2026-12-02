@@ -996,6 +996,7 @@ document.addEventListener("click", function (event) {
 
   const MOBILE_MIN_SCALE = 0.62;   // papan HP tidak diperkecil lebih dari ini
   const MOBILE_SHELF = 50;         // ruang untuk rak kayu di bawah papan (px)
+  const DESKTOP_SHELF = 60;
 
   let index = -1;
   let ticking = false;
@@ -1242,38 +1243,85 @@ document.addEventListener("click", function (event) {
      jadi isi tetap utuh dan tinggi papan = tinggi layar.
   ======================================================== */
 
+
   function fitBoard() {
-    if (!mqMobile.matches) {
+
+    /* DESKTOP DAN LAPTOP */
+    if (mqDesktop.matches) {
+
       board.style.width = "";
-      board.style.transform = "";
+      board.style.transform = "none";
+      board.style.transformOrigin = "center center";
       sticky.style.height = "";
+
+      const available =
+        Math.max(
+          1,
+          sticky.clientHeight - DESKTOP_SHELF - 8
+        );
+
+      const naturalHeight = board.offsetHeight || 1;
+
+      const scale = Math.min(
+        1,
+        available / naturalHeight
+      );
+
+      board.style.transform = `scale(${scale})`;
+
       return;
     }
 
-    const top = parseFloat(getComputedStyle(sticky).top) || 0;
-    const avail = window.innerHeight - top - MOBILE_SHELF - 8;
+    /* MODE SWIPE */
+    if (!mqMobile.matches) {
+
+      board.style.width = "";
+      board.style.transform = "";
+      board.style.transformOrigin = "";
+      sticky.style.height = "";
+
+      return;
+    }
+
+    /* MOBILE */
+    board.style.transformOrigin = "top left";
+
+    const top =
+      parseFloat(getComputedStyle(sticky).top) || 0;
+
+    const avail =
+      window.innerHeight - top - MOBILE_SHELF - 8;
 
     let s = 1;
 
-    // tinggi papan tergantung lebarnya, jadi hitung beberapa kali
     for (let i = 0; i < 5; i++) {
+
       board.style.width = `${100 / s}%`;
       board.style.transform = "none";
 
       const h = board.offsetHeight;
-      const next = clamp(avail / h, MOBILE_MIN_SCALE, 1);
+
+      const next = clamp(
+        avail / h,
+        MOBILE_MIN_SCALE,
+        1
+      );
 
       if (Math.abs(next - s) < 0.01) {
         s = next;
         break;
       }
+
       s = next;
     }
 
     board.style.width = `${100 / s}%`;
     board.style.transform = `scale(${s})`;
-    sticky.style.height = `${Math.ceil(board.offsetHeight * s)}px`;
+
+    sticky.style.height =
+      `${Math.ceil(board.offsetHeight * s)}px`;
   }
+
 
 
   /* ========================================================
@@ -1345,17 +1393,26 @@ document.addEventListener("click", function (event) {
   window.addEventListener("scroll", requestTick, { passive: true });
 
   window.addEventListener("resize", () => {
-    // abaikan resize kecil (address bar HP muncul/hilang)
+
     const dw = Math.abs(window.innerWidth - lastW);
     const dh = Math.abs(window.innerHeight - lastH);
 
-    if (dw > 0 || dh > 120) {
+    // Desktop: tanggapi setiap perubahan tinggi layar.
+    // Mobile: tetap abaikan perubahan kecil address bar.
+    const heightChanged = mqMobile.matches
+      ? dh > 120
+      : dh > 0;
+
+    if (dw > 0 || heightChanged) {
+
       lastW = window.innerWidth;
       lastH = window.innerHeight;
+
       updateMode();
     }
 
     requestTick();
+
   });
 
   window.addEventListener("load", () => {
@@ -1486,7 +1543,7 @@ document.addEventListener("click", function (event) {
       progressEl.textContent =
         `Halaman ${String(currentIndex + 1)
           .padStart(2, "0")} dari ${String(menus.length)
-          .padStart(2, "0")}`;
+            .padStart(2, "0")}`;
 
       captionEl.textContent =
         "A little taste of Kammari.";
@@ -1606,7 +1663,7 @@ document.addEventListener("click", function (event) {
     // AMBIL DATA DARI SPRING BOOT
     try {
       const response = await fetch(
-        "/api/menu?branch=gresik",
+        "http://localhost:8080/api/menu?branch=gresik",
         { cache: "no-store" }
       );
 
@@ -1753,6 +1810,48 @@ document.addEventListener("click", function (event) {
     numberEl.textContent = `${num} / ${total} — MOST LOVED`;
     counterEl.textContent = `${num} / ${total}`;
 
+    // Indikator titik galeri favorit
+    let dots = document.getElementById("fg-dots");
+
+    if (!dots) {
+      dots = document.createElement("div");
+      dots.id = "fg-dots";
+      dots.className = "fg-dots";
+      dots.setAttribute("aria-label", "Navigasi menu favorit");
+
+      // Letakkan di antara tombol kiri dan kanan
+      prev.insertAdjacentElement("afterend", dots);
+    }
+
+    dots.replaceChildren();
+
+    menus.forEach((menu, index) => {
+      const dot = document.createElement("button");
+
+      dot.type = "button";
+      dot.className = "fg-dot";
+
+      if (index === current) {
+        dot.classList.add("is-active");
+      }
+
+      dot.setAttribute(
+        "aria-label",
+        `Tampilkan ${menu.name}`
+      );
+
+      dot.setAttribute(
+        "aria-current",
+        index === current ? "true" : "false"
+      );
+
+      dot.addEventListener("click", () => {
+        showMenu(index);
+      });
+
+      dots.appendChild(dot);
+    });
+
     // Foto utama
     const src = getImage(item.image);
     image.alt = `Foto ${item.name}`;
@@ -1780,8 +1879,8 @@ document.addEventListener("click", function (event) {
     previews.replaceChildren();
 
     for (let offset = 1;
-         offset <= Math.min(2, menus.length - 1);
-         offset++) {
+      offset <= Math.min(2, menus.length - 1);
+      offset++) {
 
       const target = (current + offset) % menus.length;
       const menu = menus[target];

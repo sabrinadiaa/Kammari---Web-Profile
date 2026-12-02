@@ -59,7 +59,6 @@
 
 html {
   scroll-behavior: smooth;
-  zoom: 0.85;   /* UKURAN: perkecil SELURUH halaman. 0.85 = 85%. Ubah angkanya: 0.8 lebih kecil, 0.9 lebih besar */
 }
 
 body {

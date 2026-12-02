@@ -5022,3 +5022,115 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
     gap: 10px;
   }
 }
+
+/* ==========================================
+   KAMMARI RESPONSIVE FIX
+   Target acuan: 1366 x 768 px
+   ========================================== */
+
+/* HERO: menyesuaikan lebar dan tinggi layar */
+@media (min-width: 761px) {
+
+  .scene__stage {
+    height: clamp(
+      540px,
+      min(60vw, 88svh),
+      680px
+    );
+  }
+
+  .story-intro > * {
+    min-width: 0;
+  }
+
+}
+
+/* OUR STORY: desktop dan laptop */
+@media (min-width: 761px) and (min-height: 600px) {
+
+  .story-scroll {
+    height: 300svh;
+  }
+
+  .story-sticky {
+    position: sticky;
+    top: 90px;
+    height: calc(100svh - 110px);
+
+    /* Jangan memaksakan tinggi minimum 600px */
+    min-height: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Papan tetap proporsional saat diperkecil JS */
+  .story-board {
+    transform-origin: center center;
+  }
+
+}
+
+/* HP: pertahankan titik transformasi semula */
+@media (max-width: 760px) {
+
+  .story-board {
+    transform-origin: top left;
+  }
+
+}
+
+
+/* KAMMARI - COMPACT ABOUT SECTION */
+
+@media (min-width: 761px) {
+
+  .story-section {
+    padding-top: 65px;
+    padding-bottom: 24px;
+  }
+
+  .story-intro {
+    margin-bottom: 28px;
+  }
+
+}
+
+/* ==========================================
+   KAMMARI - FINAL SIZE ADJUSTMENT
+   Target: Laptop 1366 x 768
+========================================== */
+
+@media (min-width: 761px) {
+
+  /* HERO: kurangi tinggi tanpa mengubah background */
+  .scene__stage {
+    height: clamp(500px, 51vw, 580px);
+  }
+
+  /* LOGO UTAMA: perkecil secara proporsional */
+  .hero-logo {
+    width: clamp(280px, 53vw, 850px);
+  }
+
+  /* NAVBAR */
+  .nav {
+    height: 50px;
+  }
+
+  .logo__text {
+    font-size: 1.6rem;
+  }
+
+  .nav__links a {
+    font-size: .84rem;
+    padding: 7px 15px;
+  }
+
+  .nav__actions .icon-btn img {
+    width: 21px;
+    height: 21px;
+  }
+
+}

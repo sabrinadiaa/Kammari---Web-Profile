@@ -1104,3 +1104,59 @@ body[data-page="fasilitas"] .kg-lightbox__close {
     align-content: center;                   /* isi tiap baris di tengah */
   }
 }
+
+/* ==========================================
+   KAMMARI FACILITIES RESPONSIVE
+========================================== */
+
+@media (min-width: 761px) {
+
+  /* HERO FASILITAS */
+  .kf-hero {
+    height: clamp(520px, 82svh, 640px);
+    min-height: 520px;
+  }
+
+  /* KONTEN HERO */
+  .kf-hero__body {
+    padding-block: clamp(30px, 4vw, 52px);
+  }
+
+  /* JUDUL */
+  .kf-hero__body h1 {
+    font-size: clamp(3rem, 5.4vw, 5rem);
+    line-height: 0.98;
+  }
+
+  /* LOGO KAMMARI */
+  .kf-hero__body .kammari-logo {
+    max-width: 100%;
+  }
+
+  /* DESKRIPSI */
+  .kf-hero__description {
+    max-width: 42ch;
+    font-size: clamp(0.95rem, 1vw, 1.05rem);
+    line-height: 1.7;
+  }
+
+  /* TOMBOL CABANG */
+  .kf-hero__actions {
+    gap: clamp(10px, 1vw, 16px);
+    flex-wrap: wrap;
+  }
+
+  .kf-hero__actions .btn {
+    padding: 11px clamp(18px, 1.7vw, 24px);
+    font-size: 0.92rem;
+  }
+
+  /* INFORMASI FOTO */
+  .kf-hero__footer {
+    width: min(
+      calc(100% - 2 * var(--gutter)),
+      var(--max)
+    );
+  }
+
+}

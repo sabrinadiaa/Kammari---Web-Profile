@@ -5134,3 +5134,34 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
   }
 
 }
+
+
+/* ==========================================
+   KAMMARI HOME RESPONSIVE
+========================================== */
+
+@media (min-width: 761px) {
+
+  /* HERO */
+  .scene__stage {
+    height: clamp(500px, 75svh, 580px);
+  }
+
+  /* LOGO HERO */
+  .hero-logo {
+    width: clamp(280px, 53vw, 850px);
+    height: auto;
+  }
+
+  /* GELOMBANG BAWAH */
+  .scene__wave {
+    height: clamp(52px, 6vw, 82px);
+  }
+
+  /* CATATAN KIRI DAN KANAN */
+  .scene__note {
+    font-size: clamp(0.78rem, 0.9vw, 0.9rem);
+  }
+
+}
+

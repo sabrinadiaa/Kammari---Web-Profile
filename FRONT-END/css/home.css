@@ -899,7 +899,7 @@
   fill: #624637;
   text-anchor: middle;
   font-size: 15px;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-weight: bold;
   letter-spacing: 1px;
 }
@@ -1308,7 +1308,7 @@
 /* Teks nama cabang */
 .jk-svg-label {
   fill: #513627;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 1.4px;
@@ -1593,7 +1593,7 @@
 .kt-heading h2 {
   margin: 0 0 14px;
   color: #402a1f;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: clamp(30px, 4vw, 52px);
   font-weight: 500;
   line-height: 1.15;
@@ -1700,14 +1700,14 @@
 .kt-ticket__poster--empty {
   padding: 18px;
   color: #674a36;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: 18px;
 }
 
 .kt-ticket__name {
   display: block;
   min-height: 34px;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
@@ -1917,7 +1917,7 @@
     margin: 0 !important;
 
     color: #402a1f;
-    font-family: Georgia, serif;
+    font-family: var(--serif);
     font-size: clamp(38px, 4.3vw, 64px) !important;
     font-weight: 400;
     line-height: 1.12;
@@ -3431,7 +3431,7 @@
 .kmb-header h2 {
   margin: 0;
   max-width: 720px;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: var(--serif);
   font-size: clamp(32px, 3.4vw, 50px);
   font-weight: 400;
   line-height: 1.12;
@@ -3471,7 +3471,7 @@
   background: #704a32;
   color: #fff6e9;
 
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: 36px;
   line-height: 1;
   cursor: pointer;
@@ -3605,7 +3605,7 @@
 
   color: #67412c;
   text-align: center;
-  font: 700 10px/1.5 Georgia, serif;
+  font: 700 10px/1.5 var(--serif);
   letter-spacing: .27em;
 }
 
@@ -3692,7 +3692,7 @@
   box-shadow: 0 2px 5px rgba(83, 53, 34, .09);
 
   color: #785239;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: var(--serif);
   font-style: italic;
   font-size: clamp(13px, 1.5vw, 19px);
   text-align: center;
@@ -3707,7 +3707,7 @@
 
   color: #846345;
   text-align: center;
-  font: 12px Georgia, serif;
+  font: 12px var(--serif);
   letter-spacing: .18em;
 }
 
@@ -3737,7 +3737,7 @@
   margin: 0 0 13px;
 
   color: #472a1b;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: var(--serif);
   font-size: clamp(28px, 3.1vw, 45px);
   font-style: italic;
   font-weight: 500;
@@ -3749,7 +3749,7 @@
 .kmb-price {
   margin: 0;
   color: #804b32;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: var(--serif);
   font-size: clamp(21px, 2vw, 29px);
   font-style: italic;
 }
@@ -3765,7 +3765,7 @@
   max-width: 390px;
   margin: 0;
   color: #664a38;
-  font-family: Georgia, serif;
+  font-family: var(--serif);
   font-size: clamp(13px, 1.3vw, 17px);
   line-height: 1.7;
 }
@@ -3790,7 +3790,7 @@
   background: #78462b;
   color: #fff2db;
 
-  font: 11px/1.1 Georgia, serif;
+  font: 11px/1.1 var(--serif);
   text-align: center;
 
   transform: rotate(11deg);
@@ -4307,7 +4307,7 @@ body[data-page="home"] .fg-section {
   padding: 25px;
   background: linear-gradient(135deg, #e8d5bf, #bea089);
   color: #624431;
-  font: italic 30px Georgia, serif;
+  font: italic 30px var(--serif);
   text-align: center;
 }
 

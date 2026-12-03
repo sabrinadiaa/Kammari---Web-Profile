@@ -1105,58 +1105,62 @@ body[data-page="fasilitas"] .kg-lightbox__close {
   }
 }
 
+
 /* ==========================================
-   KAMMARI FACILITIES RESPONSIVE
+   KAMMARI FACILITIES - RESPONSIVE DESKTOP
+   Menjaga proporsi hero pada berbagai laptop
 ========================================== */
 
 @media (min-width: 761px) {
 
-  /* HERO FASILITAS */
-  .kf-hero {
-    height: clamp(520px, 82svh, 640px);
+  /* HERO: tinggi mengikuti lebar dan tinggi layar */
+  body[data-page="fasilitas"] .kf-hero {
+    height: clamp(
+      520px,
+      min(82svh, 43vw),
+      900px
+    );
     min-height: 520px;
   }
 
   /* KONTEN HERO */
-  .kf-hero__body {
-    padding-block: clamp(30px, 4vw, 52px);
+  body[data-page="fasilitas"] .kf-hero__body {
+    padding-top: clamp(28px, 3vw, 42px);
+    padding-bottom: clamp(80px, 8vw, 120px);
   }
 
   /* JUDUL */
-  .kf-hero__body h1 {
-    font-size: clamp(3rem, 5.4vw, 5rem);
-    line-height: 0.98;
-  }
-
-  /* LOGO KAMMARI */
-  .kf-hero__body .kammari-logo {
-    max-width: 100%;
+  body[data-page="fasilitas"] .kf-hero h1 {
+    font-size: clamp(3rem, 5.2vw, 5rem);
+    line-height: .98;
   }
 
   /* DESKRIPSI */
-  .kf-hero__description {
+  body[data-page="fasilitas"] .kf-hero__description {
     max-width: 42ch;
-    font-size: clamp(0.95rem, 1vw, 1.05rem);
-    line-height: 1.7;
+    font-size: clamp(.95rem, 1vw, 1.05rem);
+    line-height: 1.65;
   }
 
   /* TOMBOL CABANG */
-  .kf-hero__actions {
+  body[data-page="fasilitas"] .kf-hero__actions {
     gap: clamp(10px, 1vw, 16px);
-    flex-wrap: wrap;
+    margin-top: clamp(20px, 2vw, 30px);
   }
 
-  .kf-hero__actions .btn {
-    padding: 11px clamp(18px, 1.7vw, 24px);
-    font-size: 0.92rem;
+  body[data-page="fasilitas"] .kf-hero__actions .btn {
+    min-width: clamp(150px, 11vw, 172px);
+    padding: 11px clamp(16px, 1.5vw, 24px);
+    font-size: .92rem;
   }
 
-  /* INFORMASI FOTO */
-  .kf-hero__footer {
+  /* FOOTER FOTO DAN NAVIGASI */
+  body[data-page="fasilitas"] .kf-hero__footer {
     width: min(
       calc(100% - 2 * var(--gutter)),
       var(--max)
     );
+    bottom: clamp(18px, 2vw, 30px);
   }
 
 }

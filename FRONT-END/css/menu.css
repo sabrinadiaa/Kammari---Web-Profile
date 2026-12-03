@@ -412,3 +412,75 @@ body[data-page="menu"] :is(#menu-makanan, #menu-minuman) .mcat {
   }
 
 }
+
+/* ==========================================
+   KAMMARI MENU - SHORT LAPTOP RESPONSIVE
+   Target: laptop 1366x768 dan layar sejenis
+========================================== */
+
+@media (min-width: 761px) and (max-height: 820px) {
+
+  /* HERO: biarkan tinggi mengikuti konten */
+  body[data-page="menu"] .menu-hero {
+    height: auto !important;
+    min-height: clamp(
+      560px,
+      calc(100svh - var(--nav-h, 56px)),
+      720px
+    ) !important;
+
+    display: flex;
+    align-items: center;
+    padding-block: clamp(24px, 4svh, 38px);
+    box-sizing: border-box;
+  }
+
+  /* CONTAINER */
+  body[data-page="menu"] .menu-hero__grid {
+    height: auto !important;
+    min-height: 0 !important;
+    align-content: center;
+  }
+
+  /* AREA TEKS */
+  body[data-page="menu"] .menu-hero__text {
+    max-width: 920px;
+    padding-block: 0 !important;
+  }
+
+  /* JUDUL UTAMA */
+  body[data-page="menu"] .menu-hero__text h1 {
+    font-size: clamp(
+      2.65rem,
+      min(5.2vw, 9svh),
+      4.7rem
+    );
+
+    line-height: .98;
+    margin: 0;
+  }
+
+  /* DESKRIPSI */
+  body[data-page="menu"] .menu-hero__text > .lede {
+    max-width: 44ch;
+    font-size: clamp(.9rem, 1.05vw, 1rem);
+    line-height: 1.55;
+    margin-top: clamp(12px, 2svh, 16px);
+  }
+
+  /* PILIH CABANG */
+  body[data-page="menu"] .menu-hero__pick {
+    margin-top: clamp(14px, 2.5svh, 20px);
+  }
+
+  body[data-page="menu"] .menu-hero__pick-label {
+    margin-bottom: 8px;
+  }
+
+  /* TOMBOL CABANG */
+  body[data-page="menu"] .menu-hero .segmented button {
+    min-height: 44px;
+    padding: 10px clamp(22px, 2vw, 28px);
+  }
+
+}

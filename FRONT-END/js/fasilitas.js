@@ -534,7 +534,7 @@ function getKammariPhotoPool(result, branch) {
   // Prioritaskan foto ikonik
   function iconicFirst(items) {
     const terms =
-      /ruang utama|roastery|tampak depan|teras|area bar|area duduk|halaman|outdoor|taman/i;
+      /ruang utama|tampak depan|teras|area bar|area duduk|halaman|outdoor|taman/i;
 
     return [...items].sort((a, b) =>
       Number(b.highlight) - Number(a.highlight) ||

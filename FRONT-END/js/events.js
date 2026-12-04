@@ -217,16 +217,19 @@ if (eventGallery) {
       video.load();
     }
 
-    registerButton.hidden =
-      isFinished(data) || data.comingSoon;
+    registerButton.hidden = isFinished(data);
 
     if (!registerButton.hidden) {
       const message =
-        `Halo Kammari, saya ingin mengetahui informasi ` +
-        `dan pendaftaran event ${data.title}.`;
+        `Halo Kammari, saya ingin mendaftar event ${data.title}. ` +
+        `Boleh minta informasi biaya, kuota, dan cara pendaftarannya?`;
 
-      registerButton.href =
+      const waLink =
         `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+
+      registerButton.href = data.registrationUrl || waLink;
+      registerButton.target = "_blank";
+      registerButton.rel = "noopener noreferrer";
     }
 
     expanded.hidden = false;

@@ -1080,7 +1080,7 @@
   display: block;
   min-height: 44px;
 
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: 17px;
   font-weight: 600;
   line-height: 1.35;
@@ -1274,23 +1274,5 @@
   opacity: 1 !important;
   color: #8d7361;
   font-size: 10px;
-  text-align: center;
-}
-
-/* Tanggal pada tiket Event Mendatang */
-#event #event-spotlight-rail .upcoming-ticket__stub {
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  min-height: 34px;
-  padding: 5px 8px 10px;
-}
-
-#event #event-spotlight-rail .upcoming-ticket__date {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  color: #765a46 !important;
-  font-size: 12px;
   text-align: center;
 }

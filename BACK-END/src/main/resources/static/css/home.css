@@ -899,7 +899,7 @@
   fill: #624637;
   text-anchor: middle;
   font-size: 15px;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-weight: bold;
   letter-spacing: 1px;
 }
@@ -1308,7 +1308,7 @@
 /* Teks nama cabang */
 .jk-svg-label {
   fill: #513627;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 1.4px;
@@ -1593,7 +1593,7 @@
 .kt-heading h2 {
   margin: 0 0 14px;
   color: #402a1f;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: clamp(30px, 4vw, 52px);
   font-weight: 500;
   line-height: 1.15;
@@ -1700,14 +1700,14 @@
 .kt-ticket__poster--empty {
   padding: 18px;
   color: #674a36;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: 18px;
 }
 
 .kt-ticket__name {
   display: block;
   min-height: 34px;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: 14px;
   font-weight: 600;
   line-height: 1.35;
@@ -1917,7 +1917,7 @@
     margin: 0 !important;
 
     color: #402a1f;
-    font-family: var(--serif);
+    font-family: Georgia, serif;
     font-size: clamp(38px, 4.3vw, 64px) !important;
     font-weight: 400;
     line-height: 1.12;
@@ -3471,7 +3471,7 @@
   background: #704a32;
   color: #fff6e9;
 
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: 36px;
   line-height: 1;
   cursor: pointer;
@@ -3765,7 +3765,7 @@
   max-width: 390px;
   margin: 0;
   color: #664a38;
-  font-family: var(--serif);
+  font-family: Georgia, serif;
   font-size: clamp(13px, 1.3vw, 17px);
   line-height: 1.7;
 }
@@ -5021,116 +5021,4 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
   body[data-page="home"] .fg-section .fg-arrows {
     gap: 10px;
   }
-}
-
-/* ==========================================
-   KAMMARI RESPONSIVE FIX
-   Target acuan: 1366 x 768 px
-   ========================================== */
-
-/* HERO: menyesuaikan lebar dan tinggi layar */
-@media (min-width: 761px) {
-
-  .scene__stage {
-    height: clamp(
-      540px,
-      min(60vw, 88svh),
-      680px
-    );
-  }
-
-  .story-intro > * {
-    min-width: 0;
-  }
-
-}
-
-/* OUR STORY: desktop dan laptop */
-@media (min-width: 761px) and (min-height: 600px) {
-
-  .story-scroll {
-    height: 300svh;
-  }
-
-  .story-sticky {
-    position: sticky;
-    top: 90px;
-    height: calc(100svh - 110px);
-
-    /* Jangan memaksakan tinggi minimum 600px */
-    min-height: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Papan tetap proporsional saat diperkecil JS */
-  .story-board {
-    transform-origin: center center;
-  }
-
-}
-
-/* HP: pertahankan titik transformasi semula */
-@media (max-width: 760px) {
-
-  .story-board {
-    transform-origin: top left;
-  }
-
-}
-
-
-/* KAMMARI - COMPACT ABOUT SECTION */
-
-@media (min-width: 761px) {
-
-  .story-section {
-    padding-top: 65px;
-    padding-bottom: 24px;
-  }
-
-  .story-intro {
-    margin-bottom: 28px;
-  }
-
-}
-
-/* ==========================================
-   KAMMARI - FINAL SIZE ADJUSTMENT
-   Target: Laptop 1366 x 768
-========================================== */
-
-@media (min-width: 761px) {
-
-  /* HERO: kurangi tinggi tanpa mengubah background */
-  .scene__stage {
-    height: clamp(500px, 51vw, 580px);
-  }
-
-  /* LOGO UTAMA: perkecil secara proporsional */
-  .hero-logo {
-    width: clamp(280px, 53vw, 850px);
-  }
-
-  /* NAVBAR */
-  .nav {
-    height: 50px;
-  }
-
-  .logo__text {
-    font-size: 1.6rem;
-  }
-
-  .nav__links a {
-    font-size: .84rem;
-    padding: 7px 15px;
-  }
-
-  .nav__actions .icon-btn img {
-    width: 21px;
-    height: 21px;
-  }
-
 }

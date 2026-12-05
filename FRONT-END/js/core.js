@@ -115,7 +115,7 @@ if (footer) {
       </div>
     </div>
     <div class="footer__legal">
-      <span>© ${new Date().getFullYear()} Kammari Cafe &amp; Roastery, Gresik dan Surabaya.</span>
+      <span>© ${new Date().getFullYear()} Kammari Cafe di Gresik dan Surabaya.</span>
       <span>Dibuat dengan hormat pada arsitektur dan cita rasa kopi lokal.</span>
     </div>
   </div>`;

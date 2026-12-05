@@ -2938,7 +2938,7 @@
 ========================================== */
 
 .story-quote {
-  margin: 80px 0 0;
+  margin: 48px 0 0;
   padding: 24px 12px;
   text-align: center;
 
@@ -5088,7 +5088,7 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
 
   .story-section {
     padding-top: 65px;
-    padding-bottom: 24px;
+    padding-bottom: 48px;
   }
 
   .story-intro {

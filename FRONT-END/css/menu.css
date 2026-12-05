@@ -352,135 +352,119 @@ body[data-page="menu"] :is(#menu-makanan, #menu-minuman) .mcat {
 
 /* parallax**/
 
+/* HERO MENU */
 
-/* ==========================================
-   KAMMARI MENU RESPONSIVE
-========================================== */
-
-@media (min-width: 761px) {
-
-  /* HERO MENU */
-  .menu-hero {
-    height: clamp(520px, 82svh, 640px);
-    min-height: 520px;
-  }
-
-  .menu-hero__grid {
-    height: 100%;
-    align-content: center;
-  }
-
-  .menu-hero__text {
-    width: 100%;
-    max-width: 920px;
-    padding-block: clamp(30px, 4vw, 52px);
-  }
-
-  /* JUDUL */
-  .menu-hero__text h1 {
-    font-size: clamp(3rem, 5.4vw, 5rem);
-    line-height: 0.98;
-    max-width: 920px;
-  }
-
-  .menu-hero__title-top,
-  .menu-hero__title-bottom {
-    line-height: 1;
-  }
-
-  /* DESKRIPSI */
-  .menu-hero .lede {
-    max-width: 44ch;
-    font-size: clamp(0.95rem, 1vw, 1.05rem);
-    line-height: 1.7;
-    margin-top: clamp(14px, 1.6vw, 20px);
-  }
-
-  /* PILIH CABANG */
-  .menu-hero__pick {
-    margin-top: clamp(22px, 2.5vw, 32px);
-  }
-
-  .menu-hero__pick-label {
-    font-size: clamp(0.9rem, 0.95vw, 1rem);
-    margin-bottom: 10px;
-  }
-
-  .menu-hero .segmented button {
-    padding: 10px clamp(24px, 2.2vw, 32px);
-    font-size: 0.92rem;
-  }
-
+/* Judul: ukuran standar yang sama dengan Fasilitas.
+   Fallback disediakan kalau --hero-title-size belum terdefinisi di halaman menu. */
+body[data-page="menu"] .menu-hero h1 {
+  font-size: var(--hero-title-size, clamp(3rem, 5.2vw, 5rem)) !important;
 }
 
-/* ==========================================
-   KAMMARI MENU - SHORT LAPTOP RESPONSIVE
-   Target: laptop 1366x768 dan layar sejenis
-========================================== */
+/* Konten mulai dari atas (seperti Fasilitas), bukan di tengah */
+body[data-page="menu"] .menu-hero {
+  align-items: flex-start;
+}
 
-@media (min-width: 761px) and (max-height: 820px) {
+/* Lebar & posisi kolom teks sama dengan .wrap,
+   jadi teks sejajar dengan logo dan konten halaman (tidak menempel ke tepi kiri) */
+body[data-page="menu"] .menu-hero__grid {
+  width: min(calc(100% - 2 * var(--gutter)), var(--max));
+  margin-inline: auto;
+}
 
-  /* HERO: biarkan tinggi mengikuti konten */
+/* ---------- Desktop / laptop ---------- */
+@media (min-width: 761px) {
+
+  /* Tinggi hero: rumus yang sama dengan Fasilitas.
+     Pakai min-height (bukan height) agar teks tidak terpotong di layar pendek. */
   body[data-page="menu"] .menu-hero {
-    height: auto !important;
-    min-height: clamp(
-      560px,
-      calc(100svh - var(--nav-h, 56px)),
-      720px
-    ) !important;
-
-    display: flex;
-    align-items: center;
-    padding-block: clamp(24px, 4svh, 38px);
-    box-sizing: border-box;
+    min-height: clamp(520px, min(82svh, 43vw), 900px);
   }
 
-  /* CONTAINER */
   body[data-page="menu"] .menu-hero__grid {
-    height: auto !important;
-    min-height: 0 !important;
-    align-content: center;
+    padding-top: clamp(28px, 3vw, 42px);
+    padding-bottom: 60px;
   }
 
-  /* AREA TEKS */
-  body[data-page="menu"] .menu-hero__text {
-    max-width: 920px;
-    padding-block: 0 !important;
-  }
-
-  /* JUDUL UTAMA */
-  body[data-page="menu"] .menu-hero__text h1 {
-    font-size: clamp(
-      2.65rem,
-      min(5.2vw, 9svh),
-      4.7rem
-    );
-
+  body[data-page="menu"] .menu-hero h1 {
     line-height: .98;
-    margin: 0;
   }
 
-  /* DESKRIPSI */
-  body[data-page="menu"] .menu-hero__text > .lede {
-    max-width: 44ch;
-    font-size: clamp(.9rem, 1.05vw, 1rem);
-    line-height: 1.55;
-    margin-top: clamp(12px, 2svh, 16px);
+  /* Deskripsi */
+  body[data-page="menu"] .menu-hero .lede {
+    max-width: 42ch;
+    font-size: clamp(.95rem, 1vw, 1.05rem);
+    line-height: 1.65;
   }
 
-  /* PILIH CABANG */
+  /* "Pilih cabang untuk melihat menu" */
   body[data-page="menu"] .menu-hero__pick {
-    margin-top: clamp(14px, 2.5svh, 20px);
+    margin-top: clamp(20px, 2vw, 30px);
   }
 
   body[data-page="menu"] .menu-hero__pick-label {
-    margin-bottom: 8px;
+    font-size: clamp(.95rem, 1vw, 1.05rem);
+    line-height: 1.65;
   }
 
-  /* TOMBOL CABANG */
+  /* Tombol cabang: ukuran sama dengan tombol di Fasilitas */
+  body[data-page="menu"] .menu-hero .segmented {
+    gap: clamp(10px, 1vw, 16px);
+  }
+
   body[data-page="menu"] .menu-hero .segmented button {
-    min-height: 44px;
-    padding: 10px clamp(22px, 2vw, 28px);
+    min-width: clamp(150px, 11vw, 172px);
+    padding: 11px clamp(16px, 1.5vw, 24px);
+    font-size: .92rem;
+  }
+}
+
+/* ---------- HP ---------- */
+@media (max-width: 760px) {
+  body[data-page="menu"] .menu-hero {
+    min-height: 480px !important;               /* sama dengan hero Fasilitas di HP (lihat fasilitas-hero-hp.css) */
   }
 
+  body[data-page="menu"] .menu-hero__grid {
+    padding-top: 35px;
+    padding-bottom: 45px;
+  }
+}
+
+/* Laptop/desktop: rumus yang sama dengan Fasilitas */
+body[data-page="menu"] .menu-hero {
+  height: clamp(520px, min(82svh, 43vw), 900px) !important;
+  min-height: 0 !important;
+}
+
+/* HP */
+@media (max-width: 760px) {
+  body[data-page="menu"] .menu-hero {
+    height: 500px !important;
+  }
+}
+/* Hero Menu: foto muncul perlahan saat halaman dibuka (seperti Fasilitas) */
+body[data-page="menu"] .menu-hero {
+  background: var(--espresso, #2b1a12);
+}
+
+body[data-page="menu"] .menu-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.68) 55%, rgba(0,0,0,.85)),
+    url("../assets/menu-seasonal/heroPage2.jpg") center / cover no-repeat;
+  animation: menu-hero-in 1s ease both;
+}
+
+@keyframes menu-hero-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="menu"] .menu-hero::before { animation: none; }
 }

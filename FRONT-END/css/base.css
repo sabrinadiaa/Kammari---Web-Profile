@@ -683,7 +683,7 @@ p {
 
 .kammari-wa-content h2 {
   margin: 0 0 10px;
-  font-family: "Fraunces", Georgia, serif;
+  font-family: var(--sans);
   font-size: 34px;
   font-weight: 400;
   color: #352219;
@@ -967,7 +967,8 @@ button.badge:focus-visible {
 
 h1 em, h2 em, h3 em {
   font-style: italic;
-  font-weight: 600;   /* sama dengan judul, seperti "cerita besar." di beranda */
+  font-weight: 600;  
+  color: var(--clay); /* sama dengan judul, seperti "cerita besar." di beranda */
 }
 
 
@@ -1106,4 +1107,22 @@ body {
 /* Jaga jarak ikon sosial */
 .nav__actions {
   gap: 12px;
+}
+/* RESPONSIVE HERO FONT */
+:root {
+  --hero-title-size: clamp(44px, 5vw, 72px);
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  :root {
+    --hero-title-size: clamp(32px, 5.2vw, 48px);
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  :root {
+    --hero-title-size: clamp(29px, 6.8vw, 36px);
+  }
 }

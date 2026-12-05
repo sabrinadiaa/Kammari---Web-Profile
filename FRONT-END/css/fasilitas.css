@@ -1164,3 +1164,35 @@ body[data-page="fasilitas"] .kg-lightbox__close {
   }
 
 }
+/* HERO FASILITAS - UKURAN FONT STANDAR */
+.kf-hero__body h1 {
+  font-size: var(--hero-title-size) !important;
+}
+/* ==========================================
+   HERO FASILITAS DI HP — dipendekkan, sama dengan hero Menu (480px)
+   Tempel di PALING BAWAH fasilitas.css (setelah aturan hero lama).
+========================================== */
+
+@media (max-width: 760px) {
+  body[data-page="fasilitas"] .kf-hero {
+    min-height: 480px;               /* sebelumnya 630px */
+  }
+
+  /* Ruang di bawah teks cukup untuk keterangan foto + panah/titik carousel */
+  body[data-page="fasilitas"] .kf-hero__body {
+    padding-bottom: 170px;           /* sebelumnya 175px */
+  }
+}
+
+@media (max-width: 400px) {
+  body[data-page="fasilitas"] .kf-hero__body {
+    padding-bottom: 185px;           /* sebelumnya 190px */
+  }
+}
+/* Laptop/desktop sudah memakai rumus yang sama, jadi hanya HP yang dikunci */
+@media (max-width: 760px) {
+  body[data-page="fasilitas"] .kf-hero {
+    height: 500px !important;
+    min-height: 0 !important;
+  }
+}

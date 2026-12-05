@@ -41,12 +41,25 @@
 
   async function loadMenu() {
     const id = ++reqId, status = $("#menu-status");
-    if (status) { status.hidden = false; status.textContent = "Memuat menu..."; }
+    if (status) { status.hidden = true; status.textContent = "Memuat menu..."; }
     try {
-      const results = await Promise.allSettled((branch ? [branch] : ["gresik", "surabaya"]).map(fetchBranch));
-      const lists = results.filter(r => r.status === "fulfilled").map(r => r.value);
+      const names = ["gresik", "surabaya"];
+      const results = await Promise.allSettled(names.map(fetchBranch));
+      const data = {};
+      names.forEach((n, k) => { if (results[k].status === "fulfilled") data[n] = results[k].value; });
+      const lists = (branch ? [branch] : names).map(n => data[n]).filter(Boolean);
       if (!lists.length) throw new Error("Semua cabang gagal dimuat");
       if (id !== reqId) return;
+
+      // Cadangan: deskripsi dan foto dari cabang mana pun yang punya
+      const spare = new Map();
+      Object.values(data).flat().forEach(i => {
+        const k = i.cat + "|" + (i.slug || i.name.toLowerCase());
+        const s = spare.get(k) || {};
+        s.desc = s.desc || i.desc;
+        spare.set(k, s);
+      });
+
       const map = new Map();
       lists.flat().forEach(i => {
         const key = i.cat + "|" + (i.slug || i.name.toLowerCase());
@@ -55,8 +68,11 @@
         if (i.price !== ex.price) { ex.varies = true; ex.price = Math.min(ex.price, i.price); }
         if (!ex.image && i.image) ex.image = i.image;
       });
+      map.forEach((it, k) => {
+        const s = spare.get(k);
+        if (s) { it.desc = it.desc || s.desc; it.image = it.image || s.image; }
+      });
       items = [...map.values()].sort((a, b) => rank(a.cat) - rank(b.cat));
-      if (status) status.hidden = true;
     } catch (err) {
       if (id !== reqId) return;
       console.error("Gagal memuat menu:", err);
@@ -64,7 +80,6 @@
       if (status) status.textContent = "Gagal memuat menu. Periksa API dan database.";
     }
     renderLists();
-    buildCircles();
   }
 
   /* ---------- Daftar menu (satu kategori per tab) ---------- */

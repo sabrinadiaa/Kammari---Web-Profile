@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola Fasilitas | Kammari Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+  <script src="/admin/js/facility.js" defer></script>
+  <script src="/admin/js/admin-shell.js" defer></script>
+  <script src="/admin/js/admin-ui.js" defer></script>
+</head>
+<body>
+<div class="owner-layout">
+  <!-- SIDEBAR — identik di semua halaman -->
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi Admin">
+    <div class="sidebar-main">
+      <a href="/admin/dashboard.html" class="sidebar-brand" aria-label="Kammari Admin Portal">
+        <span class="brand-logo" role="img" aria-label="KAMMARI"></span>
+        <span class="brand-subtitle">ADMIN PORTAL</span>
+      </a>
+      <p class="sidebar-label">MENU UTAMA</p>
+      <nav class="sidebar-nav" aria-label="Menu Admin">
+          <a href="/admin/dashboard.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="/admin/menu.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Kelola Menu</span>
+          </a>
+          <a href="/admin/categories.html" class="nav-link" data-primary-admin>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h16"/></svg>
+            <span>Kelola Kategori</span>
+          </a>
+          <a href="/admin/event.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+            <span>Kelola Event</span>
+          </a>
+          <a href="/admin/facility.html" class="nav-link active" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-7h6v7"/></svg>
+            <span>Kelola Fasilitas</span>
+          </a>
+          <a href="/admin/accounts.html" class="nav-link" data-primary-admin>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 14c1.8.7 3 2.4 3 4.4V20"/></svg>
+            <span>Manajemen Akun</span>
+          </a>
+          <a href="/admin/profile.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+            <span>Profil Admin</span>
+          </a>
+      </nav>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-branch"><span class="branch-dot"></span><span id="sidebarBranchName">Gresik &amp; Surabaya</span></div>
+      <a href="/index.html" target="_blank" rel="noopener" class="admin-website-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
+        <span>Lihat Website</span>
+      </a>
+      <button type="button" class="logout-button" id="logoutButton">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Keluar</span>
+      </button>
+      <small>© 2026 Kammari</small>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-wrapper">
+      <header class="topbar">
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Buka navigasi" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <span class="topbar-title">Pengelolaan Fasilitas</span>
+        <span class="owner-indicator">Portal Admin</span>
+      </header>
+
+      <main class="owner-content">
+        <section class="page-heading">
+          <p class="eyebrow">KAMMARI MANAGEMENT</p>
+          <h2>Kelola Fasilitas</h2>
+          <p class="page-description">Atur fasilitas dan ruang di setiap cabang.</p>
+        </section>
+
+        <section class="facility-toolbar">
+          <div class="field-group branch-filter">
+            <label for="branchFilter">Cabang</label>
+            <select id="branchFilter">
+              <option value="">Semua Cabang</option>
+              <option value="gresik">Gresik</option>
+              <option value="surabaya">Surabaya</option>
+            </select>
+          </div>
+          <div class="field-group grow">
+            <label for="facilitySearch">Cari Fasilitas</label>
+            <input type="search" id="facilitySearch" placeholder="Cari fasilitas..." autocomplete="off">
+          </div>
+          <button type="button" id="addFacilityButton" class="primary-button" aria-controls="facilityFormSection" aria-expanded="false">＋ Tambah Fasilitas</button>
+        </section>
+
+        <section id="facilityFormSection" class="facility-form-section" hidden>
+          <div class="form-header">
+            <div>
+              <h3 id="facilityFormTitle">Tambah Fasilitas</h3>
+              <p>Detail fasilitas Kammari</p>
+            </div>
+            <button type="button" id="closeFacilityForm" class="icon-button" aria-label="Tutup form">×</button>
+          </div>
+
+          <form id="facilityForm">
+            <div class="field-group">
+              <label for="facilityName">Nama Fasilitas</label>
+              <input type="text" id="facilityName" maxlength="200" placeholder="Contoh: Indoor Area" required>
+            </div>
+            <div class="field-group">
+              <label for="facilityBranch">Cabang</label>
+              <select id="facilityBranch" required>
+                <option value="">Pilih cabang</option>
+                <option value="1">Gresik</option>
+                <option value="2">Surabaya</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="facilityType">Jenis</label>
+              <select id="facilityType" required>
+                <option value="facility">Fasilitas</option>
+                <option value="highlight">Highlight</option>
+              </select>
+            </div>
+            <div class="field-group">
+              <label for="facilityOrder">Urutan Tampilan</label>
+              <input type="number" id="facilityOrder" min="0" step="1" value="0" required>
+            </div>
+            <div class="field-group full-width">
+              <label for="facilityDescription">Deskripsi</label>
+              <textarea id="facilityDescription" rows="3" maxlength="5000" placeholder="Deskripsi singkat (opsional)"></textarea>
+            </div>
+            <div class="field-group full-width">
+              <label for="facilityIcon">Ikon (opsional)</label>
+              <input type="text" id="facilityIcon" maxlength="100" placeholder="Contoh: wifi">
+            </div>
+            <div class="field-group full-width">
+              <label for="facilityImage">Foto Fasilitas</label>
+              <div class="media-upload">
+                <input type="file" id="facilityImage" accept="image/jpeg,image/png,image/webp">
+                <small class="field-hint">JPG, PNG, WebP · Maks. 5 MB</small>
+                <img id="facilityImagePreview" class="facility-image-preview" alt="Pratinjau foto fasilitas" hidden>
+              </div>
+            </div>
+            <div class="facility-options full-width">
+              <label class="check-label"><input type="checkbox" id="facilityAvailable" checked> Fasilitas tersedia</label>
+            </div>
+            <div class="form-actions">
+              <button type="button" id="cancelFacility" class="secondary-button">Batal</button>
+              <button type="submit" id="saveFacility" class="primary-button">Simpan Fasilitas</button>
+            </div>
+            <p id="facilityFormMessage" class="status-text full-width" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="facility-list-section">
+          <div class="list-heading">
+            <h3>Daftar Fasilitas</h3>
+            <span id="facilityCount">Memuat fasilitas...</span>
+          </div>
+          <p id="facilityStatusMessage" class="status-text" role="status" aria-live="polite"></p>
+          <div class="table-container">
+            <table class="facility-table">
+              <thead>
+                <tr><th>Fasilitas</th><th>Cabang</th><th>Jenis</th><th>Status</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="facilityTableBody">
+                <tr><td colspan="5" class="empty-state">Memuat fasilitas...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+  </div>
+</div>
+</body>
+</html>

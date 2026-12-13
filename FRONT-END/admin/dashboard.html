@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Dashboard Administrasi Kammari">
+  <title>Dashboard | Kammari Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/admin/css/admin.css">
+  <script src="/admin/js/dashboard.js" defer></script>
+  <script src="/admin/js/admin-ui.js" defer></script>
+</head>
+<body>
+<div class="dashboard-layout">
+  <!-- SIDEBAR — identik di semua halaman -->
+  <aside class="sidebar" id="sidebar" aria-label="Navigasi Admin">
+    <div class="sidebar-main">
+      <a href="/admin/dashboard.html" class="sidebar-brand" aria-label="Kammari Admin Portal">
+        <span class="brand-logo" role="img" aria-label="KAMMARI"></span>
+        <span class="brand-subtitle">ADMIN PORTAL</span>
+      </a>
+      <p class="sidebar-label">MENU UTAMA</p>
+      <nav class="sidebar-nav" aria-label="Menu Admin">
+          <a href="/admin/dashboard.html" class="nav-link active" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></svg>
+            <span>Dashboard</span>
+          </a>
+          <a href="/admin/menu.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            <span>Kelola Menu</span>
+          </a>
+          <a href="/admin/categories.html" class="nav-link" data-primary-admin>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h16"/></svg>
+            <span>Kelola Kategori</span>
+          </a>
+          <a href="/admin/event.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>
+            <span>Kelola Event</span>
+          </a>
+          <a href="/admin/facility.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-7h6v7"/></svg>
+            <span>Kelola Fasilitas</span>
+          </a>
+          <a href="/admin/accounts.html" class="nav-link" data-primary-admin>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 14c1.8.7 3 2.4 3 4.4V20"/></svg>
+            <span>Manajemen Akun</span>
+          </a>
+          <a href="/admin/profile.html" class="nav-link">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+            <span>Profil Admin</span>
+          </a>
+      </nav>
+    </div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-branch"><span class="branch-dot"></span><span id="sidebarBranchName">Gresik &amp; Surabaya</span></div>
+      <a href="/index.html" target="_blank" rel="noopener" class="admin-website-link">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>
+        <span>Lihat Website</span>
+      </a>
+      <button type="button" class="logout-button" id="logoutButton">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg>
+        <span>Keluar</span>
+      </button>
+      <small>© 2026 Kammari</small>
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+  <div class="main-wrapper">
+      <header class="topbar">
+        <button type="button" class="sidebar-toggle" id="sidebarToggle" aria-label="Buka navigasi" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="breadcrumb"><span>Workspace</span><span class="breadcrumb-separator">/</span><strong>Dashboard</strong></div>
+        <div class="topbar-right">
+          <span class="admin-role" id="adminRole">Admin</span>
+          <div class="admin-profile">
+            <div class="admin-avatar" id="adminAvatar">K</div>
+            <div class="admin-info"><strong id="adminName">Memuat Admin...</strong><small id="adminEmail">—</small></div>
+          </div>
+        </div>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="content-inner">
+
+          <section class="welcome-banner">
+            <div class="welcome-content">
+              <span class="welcome-label">KAMMARI · ADMIN PORTAL</span>
+              <h1>Selamat datang, <span id="welcomeName">Admin</span>.</h1>
+              <p>Satu ruang kerja untuk mengelola operasional Kammari, mulai dari menu hingga fasilitas di setiap cabang.</p>
+              <div class="welcome-meta">
+                <span class="welcome-meta-dot"></span>
+                <span>Gresik &amp; Surabaya</span>
+                <span>·</span>
+                <span id="todayLabel">Dashboard Admin</span>
+              </div>
+              <a href="/admin/menu.html" class="welcome-button">
+                Kelola Menu
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+              </a>
+            </div>
+            <div class="welcome-visual">
+              <img src="/admin/css/assets/area-baca-dan-meja.jpg" alt="Ilustrasi suasana kafe Kammari dengan jendela lengkung, lampu gantung, dan secangkir latte" loading="eager">
+            </div>
+          </section>
+
+          <section class="statistics-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-eyebrow">INFORMASI OPERASIONAL</span>
+                <h2>Ringkasan Operasional</h2>
+              </div>
+              <p id="dashboardStatus" role="status">Mengambil data dari database...</p>
+            </div>
+            <div class="statistics-grid">
+              <article class="stat-card">
+                <div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+                <div class="stat-data"><span>Total Menu Aktif</span><strong id="totalMenu">—</strong><small>Menu seluruh cabang</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg></div>
+                <div class="stat-data"><span>Menu Tersedia</span><strong id="availableMenu">—</strong><small>Siap dipesan pengunjung</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-icon warning-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16h.01"/></svg></div>
+                <div class="stat-data"><span>Menu Habis</span><strong id="outOfStockMenu">—</strong><small>Perlu diperbarui</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h16"/></svg></div>
+                <div class="stat-data"><span>Kategori Aktif</span><strong id="totalCategories">—</strong><small>Pengelompokan menu</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></div>
+                <div class="stat-data"><span>Event Aktif</span><strong id="activeEvents">—</strong><small>Upcoming dan ongoing</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-7h6v7"/></svg></div>
+                <div class="stat-data"><span>Fasilitas Aktif</span><strong id="totalFacilities">—</strong><small>Fasilitas yang ditampilkan</small></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="quick-access-section">
+            <div class="section-heading">
+              <div>
+                <span class="section-eyebrow">PENGELOLAAN KAMMARI</span>
+                <h2>Akses Pengelolaan</h2>
+              </div>
+              <p>Pilih bagian yang ingin dikelola.</p>
+            </div>
+            <div class="quick-access-grid">
+              <a href="/admin/menu.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span>
+                <span class="quick-info"><strong>Kelola Menu</strong><small>Makanan dan minuman</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="/admin/categories.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h16"/></svg></span>
+                <span class="quick-info"><strong>Kelola Kategori</strong><small>Kelompok menu</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="/admin/event.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg></span>
+                <span class="quick-info"><strong>Kelola Event</strong><small>Informasi dan kegiatan</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="/admin/facility.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14"/><path d="M9 21v-7h6v7"/></svg></span>
+                <span class="quick-info"><strong>Kelola Fasilitas</strong><small>Ruang dan fasilitas café</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="/admin/accounts.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 14c1.8.7 3 2.4 3 4.4V20"/></svg></span>
+                <span class="quick-info"><strong>Manajemen Akun</strong><small>Akses akun admin</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+              <a href="/admin/profile.html" class="quick-link">
+                <span class="quick-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg></span>
+                <span class="quick-info"><strong>Profil Admin</strong><small>Akun yang sedang dipakai</small></span>
+                <span class="quick-arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </section>
+
+          <footer class="dashboard-footer">
+            <span>KAMMARI</span>
+            <span>Internal Administration · 2026</span>
+          </footer>
+
+        </div>
+      </main>
+  </div>
+</div>
+</body>
+</html>

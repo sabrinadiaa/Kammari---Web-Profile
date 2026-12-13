@@ -1,415 +1,532 @@
-/* Kammari Café — events.js
-   Diekstrak dari script.js tanpa mengubah logika fitur. */
+/* =========================================================
+   KAMMARI CAFE — EVENT SYSTEM
+   Compatible with:
+   GET http://localhost:8080/api/events
+   Expected fields:
+   id, title, slug, description, start_at, end_at,
+   poster, video (optional), registration_url, status,
+   branch_name, schedule_text (optional)
+   ========================================================= */
 
-/* PENDAFTARAN EVENT VIA WHATSAPP */
-document.querySelectorAll(".event-register").forEach(button => {
-  const eventName = button.dataset.event;
+(() => {
+  "use strict";
 
-  const message =
-    `Halo Kammari, saya ingin mendaftar event ${eventName}. ` +
-    `Boleh minta informasi biaya, kuota, dan cara pendaftarannya?`;
+  /* -------------------- KONFIGURASI -------------------- */
 
-  button.href =
-    `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+  const API_BASE = String(
+    window.KAMMARI_API_BASE || "http://localhost:8080"
+  ).replace(/\/+$/, "");
 
-  button.target = "_blank";
-  button.rel = "noopener noreferrer";
-});
+  const EVENTS_API = `${API_BASE}/api/events`;
 
+  const STATUS_LABEL = {
+    upcoming: "EVENT MENDATANG",
+    ongoing: "SEDANG BERLANGSUNG",
+    completed: "EVENT SELESAI"
+  };
 
-let EVENTS = [];
+  const $ = (selector, root = document) => root.querySelector(selector);
 
-/* ---------- Pengaturan dasar ---------- */
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[char]));
 
-const eventGallery = document.getElementById("event-gallery");
-const pastGallery = document.getElementById("past-event-gallery");
+  const eventGallery = $("#event-gallery");
+  const pastGallery = $("#past-event-gallery");
 
-const getEvent = id =>
-  EVENTS.find(event => event.id === id);
+  let EVENTS = [];
+  let lastClickedEvent = null;
+  let closingEvent = false;
 
-// Selesai otomatis jika hari terakhir event sudah lewat
-const isFinished = event => {
-  if (event.past === true) return true;
-  if (event.comingSoon) return false;
+  /* -------------------- UTILITAS -------------------- */
 
-  const lastDay = event.endDateISO || event.dateISO;
-  return Boolean(lastDay && lastDay < todayJakarta());
-};
+  function getWaNumber() {
+    // Mendukung WA_NUMBER yang didefinisikan oleh script lain.
+    const value = typeof WA_NUMBER !== "undefined"
+      ? WA_NUMBER
+      : window.WA_NUMBER;
 
-/* Membuat kartu event otomatis */
+    return String(value || "").replace(/\D/g, "");
+  }
 
-function renderUpcomingEvents() {
-  if (!eventGallery) return;
+  function makeWhatsAppLink(eventName) {
+    const number = getWaNumber();
+    if (!number) return "";
 
-  const expanded = document.getElementById("event-expanded");
+    const message =
+      `Halo Kammari, saya ingin mendaftar event ${eventName}. ` +
+      "Boleh minta informasi biaya, kuota, dan cara pendaftarannya?";
 
-  // Hapus kartu sebelumnya, bukan detail event
-  eventGallery.querySelectorAll(".event-tile")
-    .forEach(card => card.remove());
+    return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+  }
 
-  const upcoming = EVENTS.filter(event =>
-    !isFinished(event)
-  );
+  function mediaUrl(value) {
+    const raw = String(value || "").trim().replace(/\\/g, "/");
+    if (!raw) return "";
 
+    // URL lengkap dari penyimpanan eksternal.
+    if (/^https?:\/\//i.test(raw)) return raw;
 
-  upcoming.forEach((event, index) => {
+    // File hasil upload backend harus diambil dari port backend,
+    // bukan dari origin Live Server frontend.
+    const normalized = raw.replace(/^\.\/+/, "");
+    if (/^\/?uploads\//i.test(normalized)) {
+      return `${API_BASE}/${normalized.replace(/^\/+/, "")}`;
+    }
+
+    // Aset statis frontend tetap mengikuti lokasi frontend.
+    const assetPath = normalized.replace(/^\/?FRONT-END\//i, "");
+    try {
+      return new URL(assetPath, document.baseURI).href;
+    } catch {
+      return "";
+    }
+  }
+
+  function todayJakarta() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(new Date());
+  }
+
+  function parseEventDate(value) {
+    if (!value) return { date: "", time: "" };
+
+    const raw = String(value).trim();
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+
+    // Timestamp dengan zona waktu dikonversi ke WIB.
+    if (hasTimezone) {
+      const parsed = new Date(raw);
+
+      if (!Number.isNaN(parsed.getTime())) {
+        const parts = new Intl.DateTimeFormat("en-GB", {
+          timeZone: "Asia/Jakarta",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hourCycle: "h23"
+        }).formatToParts(parsed);
+
+        const get = type => parts.find(part => part.type === type)?.value || "";
+
+        return {
+          date: `${get("year")}-${get("month")}-${get("day")}`,
+          time: `${get("hour")}:${get("minute")}`
+        };
+      }
+    }
+
+    // DATETIME MySQL tanpa zona waktu dipertahankan apa adanya.
+    return {
+      date: raw.slice(0, 10),
+      time: raw.length >= 16 ? raw.slice(11, 16) : ""
+    };
+  }
+
+  function formatDate(dateISO) {
+    if (!dateISO || !/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) {
+      return "Jadwal belum diumumkan";
+    }
+
+    const date = new Date(`${dateISO}T12:00:00Z`);
+    return date.toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+  }
+
+  function normalizeEvent(item) {
+    const start = parseEventDate(item.start_at);
+    const end = parseEventDate(item.end_at);
+
+    const title = String(item.title || "Event Kammari").trim();
+    const scheduleText = String(
+      item.schedule_text ||
+      item.scheduleText ||
+      (title.toLowerCase() === "walking tour"
+        ? "Setiap Selasa, 15.00–18.00 WIB"
+        : "")
+    ).trim();
+
+    const dateText = start.date
+      ? `${formatDate(start.date)}${start.time ? `, ${start.time} WIB` : ""}`
+      : scheduleText || "Jadwal belum diumumkan";
+
+    return {
+      id: String(item.id),
+      title,
+      slug: item.slug || "",
+      description: item.description || "",
+      status: STATUS_LABEL[item.status] || item.status || "",
+      statusCode: String(item.status || "").toLowerCase(),
+      past: String(item.status || "").toLowerCase() === "completed",
+      comingSoon: String(item.status || "").toLowerCase() === "upcoming" && !start.date,
+      date: dateText,
+      dateISO: start.date,
+      endDateISO: end.date || start.date,
+      location: item.branch_name || "Kammari Cafe",
+      poster: mediaUrl(item.poster),
+      video: mediaUrl(item.video),
+      registrationUrl: item.registration_url || ""
+    };
+  }
+
+  function isFinished(event) {
+    if (event.past) return true;
+    if (event.comingSoon) return false;
+
+    const lastDay = event.endDateISO || event.dateISO;
+    return Boolean(lastDay && lastDay < todayJakarta());
+  }
+
+  function getEvent(id) {
+    return EVENTS.find(event => event.id === String(id));
+  }
+
+  /* -------------------- LINK PENDAFTARAN -------------------- */
+
+  function setupRegistrationLinks() {
+    document.querySelectorAll(".event-register").forEach(link => {
+      const eventName = link.dataset.event || "event Kammari";
+      const waLink = makeWhatsAppLink(eventName);
+
+      if (!link.getAttribute("href") || link.getAttribute("href") === "#") {
+        if (waLink) link.href = waLink;
+      }
+
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    });
+  }
+
+  /* -------------------- KARTU EVENT MENDATANG -------------------- */
+
+  function createUpcomingTicket(event, index) {
     const button = document.createElement("button");
-
     button.type = "button";
-    button.className =
-      `photo event-tile upcoming-ticket g${(index % 5) + 1}`;
-
+    button.className = `photo event-tile upcoming-ticket g${(index % 5) + 1}`;
     button.dataset.event = event.id;
-    button.setAttribute(
-      "aria-label",
-      `Lihat detail event ${event.title}`
-    );
+    button.setAttribute("aria-label", `Lihat detail event ${event.title}`);
 
-    // Bagian atas tiket
     const cover = document.createElement("span");
     cover.className = "upcoming-ticket__cover";
 
-    // Bingkai poster
     const posterFrame = document.createElement("span");
     posterFrame.className = "upcoming-ticket__poster";
 
     if (event.poster) {
-      const img = document.createElement("img");
-      img.className = "event-tile__image";
-      img.src = event.poster;
-      img.alt = `Poster ${event.title}`;
-      img.loading = "lazy";
-
-      posterFrame.appendChild(img);
+      const image = document.createElement("img");
+      image.className = "event-tile__image";
+      image.src = event.poster;
+      image.alt = `Poster ${event.title}`;
+      image.loading = "lazy";
+      image.decoding = "async";
+      image.onerror = () => {
+        image.remove();
+        posterFrame.textContent = "Poster tidak dapat dimuat";
+        posterFrame.classList.add("upcoming-ticket__poster--empty");
+      };
+      posterFrame.appendChild(image);
     } else {
-      posterFrame.classList.add(
-        "upcoming-ticket__poster--empty"
-      );
       posterFrame.textContent = "Poster segera hadir";
+      posterFrame.classList.add("upcoming-ticket__poster--empty");
     }
 
-    // Nama event
     const title = document.createElement("span");
     title.className = "upcoming-ticket__name";
     title.textContent = event.title;
 
     cover.append(posterFrame, title);
 
-    // Garis sobekan tiket
     const tearline = document.createElement("span");
     tearline.className = "upcoming-ticket__tearline";
     tearline.setAttribute("aria-hidden", "true");
 
-    // Bagian bawah tiket
     const stub = document.createElement("span");
     stub.className = "upcoming-ticket__stub";
 
     const date = document.createElement("span");
     date.className = "upcoming-ticket__date";
+    date.textContent = event.title.toLowerCase() === "walking tour"
+      ? "Setiap Selasa"
+      : event.date.replace(/,\s*\d{1,2}:\d{2}\s*WIB$/i, "");
 
-    const tanggalSaja = String(event.date || "")
-      .replace(/,\s*\d{1,2}:\d{2}(?::\d{2})?\s*(WIB|WITA|WIT)?/gi, "")
-      .trim();
-
-    date.textContent =
-      String(event.title || "").trim().toLowerCase() === "walking tour"
-        ? "Setiap Selasa"
-        : String(event.date || "")
-          .replace(
-            /,\s*\d{1,2}[:.]\d{2}(?::\d{2})?\s*(WIB|WITA|WIT)?/gi,
-            ""
-          )
-          .trim() || "Jadwal belum diumumkan";
-
+    stub.appendChild(date);
     button.append(cover, tearline, stub);
 
-    let bagianBawah = button.querySelector(
-      ".upcoming-ticket__stub"
-    );
+    return button;
+  }
 
-    if (!bagianBawah) {
-      bagianBawah = document.createElement("span");
-      bagianBawah.className = "upcoming-ticket__stub";
-      button.appendChild(bagianBawah);
-    }
+  function renderUpcomingEvents() {
+    if (!eventGallery) return;
 
-    const tanggalTiket = document.createElement("span");
-    tanggalTiket.className = "upcoming-ticket__date";
+    // Hapus kartu lama saja. Elemen detail event tidak ikut dihapus.
+    document.querySelectorAll(
+      "#event-gallery .event-tile, #event-spotlight-rail .event-tile"
+    ).forEach(card => card.remove());
 
-    // Ambil tanggal dari database tanpa jam
-    const tanggalAsli = String(event.date || "").trim();
+    const expanded = $("#event-expanded");
+    const rail = $("#event-spotlight-rail");
 
-    const tanggalTanpaJam = tanggalAsli
-      .replace(
-        /,\s*\d{1,2}[:.]\d{2}(?::\d{2})?\s*(WIB|WITA|WIT)?/gi,
-        ""
-      )
-      .trim();
+    const upcoming = EVENTS.filter(event => !isFinished(event));
 
-    // Event yang menggunakan jadwal rutin
-    tanggalTiket.textContent =
-      String(event.title || "").trim().toLowerCase() ===
-        "walking tour"
-        ? "Setiap Selasa"
-        : tanggalTanpaJam || "Jadwal belum diumumkan";
+    upcoming.forEach((event, index) => {
+      const ticket = createUpcomingTicket(event, index);
 
-    // Isi bagian bawah tiket tanpa duplikasi
-    bagianBawah.replaceChildren(tanggalTiket);
+      if (rail) {
+        rail.appendChild(ticket);
+      } else if (expanded && expanded.parentElement === eventGallery) {
+        eventGallery.insertBefore(ticket, expanded);
+      } else {
+        eventGallery.appendChild(ticket);
+      }
+    });
 
-
-    // Masukkan ke wadah event mendatang
-    const rail = document.getElementById(
-      "event-spotlight-rail"
-    );
-
-    if (rail) {
-      rail.appendChild(button);
+    if (!upcoming.length) {
+      let empty = $("#event-upcoming-empty");
+      if (!empty) {
+        empty = document.createElement("p");
+        empty.id = "event-upcoming-empty";
+        empty.className = "empty";
+      }
+      empty.textContent = "Belum ada event mendatang.";
+      if (rail) rail.appendChild(empty);
+      else eventGallery.insertBefore(empty, expanded);
     } else {
-      eventGallery.insertBefore(button, expanded);
+      $("#event-upcoming-empty")?.remove();
     }
-  });
-}
+  }
 
-/* ---------- Detail event ---------- */
-
-if (eventGallery) {
-  const expanded = document.getElementById("event-expanded");
-  const video = document.getElementById("event-video");
-  const poster = document.getElementById("event-poster");
-  const registerButton = document.getElementById("event-register");
-
-  let lastClicked = null;
-  let isClosing = false;
+  /* -------------------- DETAIL EVENT -------------------- */
 
   function openEvent(button) {
-    if (isClosing) return;
+    const expanded = $("#event-expanded");
+    const video = $("#event-video");
+    const poster = $("#event-poster");
+    const registerButton = $("#event-register");
+
+    if (!expanded || closingEvent) return;
 
     const data = getEvent(button.dataset.event);
     if (!data) return;
 
-    lastClicked = button;
+    lastClickedEvent = button;
 
-    document.getElementById("event-status").textContent =
-      data.status || "";
+    const status = $("#event-status");
+    const title = $("#event-detail-title");
+    const meta = $("#event-meta");
+    const description = $("#event-description");
 
-    document.getElementById("event-detail-title").textContent =
-      data.title;
+    if (status) status.textContent = data.status;
+    if (title) title.textContent = data.title;
+    if (meta) meta.textContent = `${data.date} • ${data.location}`;
+    if (description) description.textContent = data.description;
 
-    document.getElementById("event-meta").textContent =
-      `${data.date || ""} • ${data.location || "Kammari Cafe"}`;
-
-    document.getElementById("event-description").textContent =
-      data.description || "";
-
-    poster.style.backgroundImage = data.poster
-      ? `url("${data.poster}")`
-      : "linear-gradient(135deg, #f4d3ac, #c98f5c)";
-
-    video.pause();
-    video.classList.remove("is-ready");
-
-    if (data.video) {
-      video.src = data.video;
-      video.load();
-      video.play().catch(() => { });
-    } else {
-      video.removeAttribute("src");
-      video.load();
+    if (poster) {
+      poster.style.backgroundImage = data.poster
+        ? `url("${data.poster.replace(/["\\]/g, "\\$&")}")`
+        : "linear-gradient(135deg, #f4d3ac, #c98f5c)";
     }
 
-    registerButton.hidden = isFinished(data);
+    if (video) {
+      video.pause();
+      video.classList.remove("is-ready");
 
-    if (!registerButton.hidden) {
-      const message =
-        `Halo Kammari, saya ingin mendaftar event ${data.title}. ` +
-        `Boleh minta informasi biaya, kuota, dan cara pendaftarannya?`;
+      if (data.video) {
+        video.src = data.video;
+        video.load();
+        video.play().catch(() => {});
+      } else {
+        video.removeAttribute("src");
+        video.load();
+      }
+    }
 
-      const waLink =
-        `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(message)}`;
+    if (registerButton) {
+      const waLink = makeWhatsAppLink(data.title);
+      const registrationLink = data.registrationUrl || waLink;
+      const finished = isFinished(data);
 
-      registerButton.href = data.registrationUrl || waLink;
-      registerButton.target = "_blank";
-      registerButton.rel = "noopener noreferrer";
+      registerButton.hidden = finished || !registrationLink;
+
+      if (registrationLink) {
+        registerButton.href = registrationLink;
+        registerButton.target = "_blank";
+        registerButton.rel = "noopener noreferrer";
+      }
     }
 
     expanded.hidden = false;
-    eventGallery.classList.add("event-is-open");
+    eventGallery?.classList.add("event-is-open");
 
-    expanded.animate(
-      [
-        { opacity: 0, transform: "scale(0.94)" },
-        { opacity: 1, transform: "scale(1)" }
-      ],
-      {
-        duration: 650,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)"
-      }
-    );
+    if (typeof expanded.animate === "function") {
+      expanded.animate(
+        [
+          { opacity: 0, transform: "scale(0.96)" },
+          { opacity: 1, transform: "scale(1)" }
+        ],
+        {
+          duration: 450,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)"
+        }
+      );
+    }
 
     expanded.focus({ preventScroll: true });
   }
 
   function closeEvent() {
-    if (expanded.hidden || isClosing) return;
+    const expanded = $("#event-expanded");
+    const video = $("#event-video");
 
-    isClosing = true;
+    if (!expanded || expanded.hidden || closingEvent) return;
 
-    expanded.getAnimations().forEach(animation =>
-      animation.cancel()
-    );
+    closingEvent = true;
+
+    const finishClose = () => {
+      expanded.hidden = true;
+      eventGallery?.classList.remove("event-is-open");
+
+      if (video) {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+        video.classList.remove("is-ready");
+      }
+
+      closingEvent = false;
+      lastClickedEvent?.focus({ preventScroll: true });
+    };
+
+    if (typeof expanded.animate !== "function") {
+      finishClose();
+      return;
+    }
 
     const animation = expanded.animate(
       [
         { opacity: 1, transform: "scale(1)" },
-        { opacity: 0, transform: "scale(0.94)" }
+        { opacity: 0, transform: "scale(0.96)" }
       ],
       {
-        duration: 550,
+        duration: 300,
         easing: "cubic-bezier(0.4, 0, 0.2, 1)"
       }
     );
 
-    animation.onfinish = () => {
-      expanded.hidden = true;
-      eventGallery.classList.remove("event-is-open");
-
-      video.pause();
-      video.removeAttribute("src");
-      video.load();
-      video.classList.remove("is-ready");
-
-      isClosing = false;
-
-      lastClicked?.focus({ preventScroll: true });
-    };
+    animation.onfinish = finishClose;
+    animation.oncancel = finishClose;
   }
 
-  video.addEventListener("loadeddata", () =>
-    video.classList.add("is-ready")
-  );
+  function setupEventDetail() {
+    const expanded = $("#event-expanded");
+    const video = $("#event-video");
+    const registerButton = $("#event-register");
 
-  video.addEventListener("error", () =>
-    video.classList.remove("is-ready")
-  );
+    if (video) {
+      video.addEventListener("loadeddata", () => {
+        video.classList.add("is-ready");
+      });
 
-  eventGallery.addEventListener("click", event => {
-    const button = event.target.closest(".event-tile");
+      video.addEventListener("error", () => {
+        video.classList.remove("is-ready");
+      });
+    }
 
-    if (!button || !expanded.hidden) return;
+    // Delegasi klik agar kartu yang dibuat secara dinamis tetap berfungsi.
+    document.addEventListener("click", event => {
+      const ticket = event.target.closest(
+        "#event-gallery .event-tile, #event-spotlight-rail .event-tile"
+      );
 
-    event.stopPropagation();
-    openEvent(button);
-  });
+      if (ticket && expanded?.hidden) {
+        event.preventDefault();
+        event.stopPropagation();
+        openEvent(ticket);
+        return;
+      }
 
-  document.addEventListener("click", event => {
-    if (expanded.hidden) return;
-    if (registerButton.contains(event.target)) return;
+      if (!expanded || expanded.hidden) return;
 
-    closeEvent();
-  });
-}
+      // Klik tombol daftar tidak boleh menutup detail.
+      if (registerButton && registerButton.contains(event.target)) return;
 
+      // Klik di dalam panel detail tidak menutup panel.
+      if (expanded.contains(event.target)) return;
 
-/* ---------- Galeri event yang sudah terlaksana ---------- */
-
-function renderPastEvents() {
-  if (!pastGallery) return;
-
-  const viewer = document.getElementById("past-event-viewer");
-  const viewerImage = document.getElementById("past-event-viewer-image");
-
-  pastGallery.classList.add("kt-collection");
-  pastGallery.replaceChildren();
-
-  // Data tetap berasal dari sistem event yang sudah ada
-  const pastEvents = EVENTS
-    .filter(isFinished)
-    .sort((a, b) =>
-      (b.dateISO || "").localeCompare(a.dateISO || "")
-    );
-
-  // Hapus tombol lama ketika render ulang
-  document.getElementById("kt-show-all")?.remove();
-
-  if (!pastEvents.length) {
-    const empty = document.createElement("p");
-    empty.className = "kt-empty";
-    empty.textContent = "Belum ada kenangan yang tersimpan. Nantikan cerita Kammari berikutnya!";
-    pastGallery.appendChild(empty);
-    return;
+      closeEvent();
+    });
   }
 
-  const buttons = [];
+  /* -------------------- GALERI EVENT SELESAI -------------------- */
 
-  pastEvents.forEach((event, index) => {
+  function createPastTicket(event, index, viewer, viewerImage) {
     const button = document.createElement("button");
-
     button.type = "button";
     button.className = "kt-ticket";
-    button.dataset.event = String(event.id);
+    button.dataset.event = event.id;
     button.hidden = index >= 5;
+    button.setAttribute("aria-label", `Lihat poster event ${event.title}`);
 
-    button.setAttribute(
-      "aria-label",
-      `Lihat poster event ${event.title}`
-    );
-
-    // Struktur tiket vintage
     button.innerHTML = `
       <span class="kt-ticket__cover">
         <span class="kt-ticket__brand">KAMMARI</span>
         <span class="kt-ticket__poster"></span>
         <span class="kt-ticket__name"></span>
       </span>
-
       <span class="kt-ticket__tearline" aria-hidden="true"></span>
-
       <span class="kt-ticket__stub">
         <span class="kt-ticket__number"></span>
         <span class="kt-ticket__date"></span>
       </span>
     `;
 
-    const posterBox = button.querySelector(
-      ".kt-ticket__poster"
-    );
+    const posterBox = $(".kt-ticket__poster", button);
 
-    // Gunakan poster asli dari database
     if (event.poster) {
-      const img = document.createElement("img");
-      img.src = event.poster;
-      img.alt = `Poster ${event.title}`;
-      img.loading = "lazy";
+      const image = document.createElement("img");
+      image.src = event.poster;
+      image.alt = `Poster ${event.title}`;
+      image.loading = "lazy";
+      image.decoding = "async";
 
-      img.onerror = () => {
-        img.remove();
+      image.onerror = () => {
+        image.remove();
         posterBox.textContent = "POSTER BELUM TERSEDIA";
         posterBox.classList.add("kt-ticket__poster--empty");
       };
 
-      posterBox.appendChild(img);
+      posterBox.appendChild(image);
     } else {
       posterBox.textContent = "POSTER BELUM TERSEDIA";
       posterBox.classList.add("kt-ticket__poster--empty");
     }
 
-    button.querySelector(".kt-ticket__name").textContent =
-      event.title;
-
-    button.querySelector(".kt-ticket__number").textContent =
+    $(".kt-ticket__name", button).textContent = event.title;
+    $(".kt-ticket__number", button).textContent =
       `KAMMARI / ${String(index + 1).padStart(2, "0")}`;
-
-    button.querySelector(".kt-ticket__date").textContent =
+    $(".kt-ticket__date", button).textContent =
       event.date || event.location || "PAST MOMENTS";
 
-    // Klik tiket: efek sobek lalu buka poster
     button.addEventListener("click", () => {
-      if (button.classList.contains("is-tearing")) return;
       if (!viewer || !viewerImage || viewer.open) return;
+      if (button.classList.contains("is-tearing")) return;
 
       button.classList.add("is-tearing");
 
-      const reduceMotion = window.matchMedia(
+      const reduceMotion = window.matchMedia?.(
         "(prefers-reduced-motion: reduce)"
       ).matches;
 
@@ -427,395 +544,255 @@ function renderPastEvents() {
           viewerImage.style.display = "none";
         }
 
-        viewer.showModal();
-      }, reduceMotion ? 0 : 350);
+        if (typeof viewer.showModal === "function") {
+          viewer.showModal();
+        }
+      }, reduceMotion ? 0 : 300);
     });
 
-    buttons.push(button);
-    pastGallery.appendChild(button);
-  });
+    return button;
+  }
 
-  // Tombol Lihat Semua Event
-  if (pastEvents.length > 5) {
-    const more = document.createElement("button");
+  function renderPastEvents() {
+    if (!pastGallery) return;
 
-    more.type = "button";
-    more.id = "kt-show-all";
-    more.className = "kt-more";
-    more.textContent = "Lihat semua event";
-    more.setAttribute("aria-expanded", "false");
+    const viewer = $("#past-event-viewer");
+    const viewerImage = $("#past-event-viewer-image");
 
-    let expanded = false;
+    pastGallery.classList.add("kt-collection");
+    pastGallery.replaceChildren();
+    $("#kt-show-all")?.remove();
 
-    more.addEventListener("click", () => {
-      expanded = !expanded;
+    const pastEvents = EVENTS
+      .filter(isFinished)
+      .sort((a, b) => (b.dateISO || "").localeCompare(a.dateISO || ""));
 
-      buttons.forEach((button, index) => {
-        button.hidden = !expanded && index >= 5;
+    if (!pastEvents.length) {
+      const empty = document.createElement("p");
+      empty.className = "kt-empty";
+      empty.textContent =
+        "Belum ada kenangan yang tersimpan. Nantikan cerita Kammari berikutnya!";
+      pastGallery.appendChild(empty);
+      return;
+    }
+
+    const tickets = pastEvents.map((event, index) =>
+      createPastTicket(event, index, viewer, viewerImage)
+    );
+
+    tickets.forEach(ticket => pastGallery.appendChild(ticket));
+
+    // Satu tombol untuk membuka dan menutup seluruh arsip.
+    if (pastEvents.length > 5) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.id = "kt-show-all";
+      more.className = "kt-more";
+      more.textContent = "Lihat semua event";
+      more.setAttribute("aria-expanded", "false");
+
+      let isExpanded = false;
+
+      more.addEventListener("click", () => {
+        isExpanded = !isExpanded;
+
+        tickets.forEach((ticket, index) => {
+          ticket.hidden = !isExpanded && index >= 5;
+        });
+
+        pastGallery.classList.toggle("kt-tablet-expanded", isExpanded);
+        more.textContent = isExpanded
+          ? "Tampilkan lebih sedikit"
+          : "Lihat semua event";
+        more.setAttribute("aria-expanded", String(isExpanded));
       });
 
-      more.textContent = expanded
-        ? "Tampilkan lebih sedikit"
-        : "Lihat semua event";
+      pastGallery.insertAdjacentElement("afterend", more);
+    }
 
-      more.setAttribute("aria-expanded", String(expanded));
-    });
+    if (viewer && !viewer.dataset.ktViewerBound) {
+      viewer.dataset.ktViewerBound = "true";
 
-    pastGallery.insertAdjacentElement("afterend", more);
+      viewer.addEventListener("click", event => {
+        // Klik area dialog atau poster akan menutup viewer.
+        if (event.target === viewer || event.target === viewerImage) {
+          viewer.close();
+        }
+      });
+    }
   }
 
-  // Tutup viewer (dipasang satu kali saja)
-  if (viewer && !viewer.dataset.ktViewerBound) {
-    viewer.dataset.ktViewerBound = "true";
+  /* -------------------- POPUP EVENT TERDEKAT -------------------- */
 
-    viewer.addEventListener("click", () => {
-      if (viewer.open) viewer.close();
-    });
-  }
-}
+  function showNearestEventPopup() {
+    if (document.body.dataset.page !== "home") return;
+    if (document.querySelector(".next-event-popup")) return;
 
+    const popupKey = "kammari_event_popup_last_shown";
+    const fiveHours = 5 * 60 * 60 * 1000;
 
-/* ---------- Popup event terdekat ---------- */
+    let lastShown = 0;
+    try {
+      lastShown = Number(localStorage.getItem(popupKey) || 0);
+    } catch {
+      // Popup tetap dapat berjalan jika localStorage diblokir.
+    }
 
-function todayJakarta() {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date());
+    if (lastShown && Date.now() - lastShown < fiveHours) return;
 
-  return parts;
-}
-
-function showNearestEventPopup() {
-  if (document.body.dataset.page !== "home") return;
-
-  // Jangan membuat popup kedua jika sudah ada
-  if (document.querySelector(".next-event-popup")) return;
-
-  // Batasi popup sekali setiap 5 jam
-  const POPUP_KEY = "kammari_event_popup_last_shown";
-  const FIVE_HOURS = 5 * 60 * 60 * 1000;
-
-  const lastShown = Number(localStorage.getItem(POPUP_KEY) || 0);
-
-  if (lastShown && Date.now() - lastShown < FIVE_HOURS) {
-    return;
-  }
-
-  // Cari event terdekat yang belum selesai
-  const next = EVENTS
-    .filter(event =>
-      !isFinished(event) &&
-      !event.comingSoon &&
-      /^\d{4}-\d{2}-\d{2}$/.test(event.dateISO || "") &&
-      event.dateISO >= todayJakarta() &&
-      document.querySelector(
-        `#event-gallery .event-tile[data-event="${event.id}"]`
+    const nextEvent = EVENTS
+      .filter(event =>
+        !isFinished(event) &&
+        !event.comingSoon &&
+        /^\d{4}-\d{2}-\d{2}$/.test(event.dateISO || "") &&
+        event.dateISO >= todayJakarta()
       )
-    )
-    .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
+      .sort((a, b) => a.dateISO.localeCompare(b.dateISO))[0];
 
-  // Tidak ada event mendatang
-  if (!next) return;
+    if (!nextEvent) return;
 
+    const dialog = document.createElement("dialog");
+    dialog.className = "next-event-popup";
 
-  const dialog = document.createElement("dialog");
-  dialog.className = "next-event-popup";
-
-  dialog.innerHTML = `
-    <div class="next-event-popup__layout">
-      <div class="next-event-popup__photo">
-        <img alt="">
-      </div>
-
-      <div class="next-event-popup__content">
-        <span class="next-event-popup__label">EVENT TERDEKAT</span>
-        <h2></h2>
-        <p class="next-event-popup__meta"></p>
-        <p class="next-event-popup__desc"></p>
-
-        <div class="next-event-popup__actions">
-          <button type="button" class="next-event-popup__detail">
-            Lihat Detail Event
-          </button>
+    dialog.innerHTML = `
+      <div class="next-event-popup__layout">
+        <div class="next-event-popup__photo">
+          <img alt="">
+        </div>
+        <div class="next-event-popup__content">
+          <span class="next-event-popup__label">EVENT TERDEKAT</span>
+          <h2></h2>
+          <p class="next-event-popup__meta"></p>
+          <p class="next-event-popup__desc"></p>
+          <div class="next-event-popup__actions">
+            <button type="button" class="next-event-popup__detail">
+              Lihat Detail Event
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  `;
+    `;
 
-  dialog.querySelector("h2").textContent = next.title;
+    $("h2", dialog).textContent = nextEvent.title;
+    $(".next-event-popup__meta", dialog).textContent =
+      `${nextEvent.date} • ${nextEvent.location}`;
+    $(".next-event-popup__desc", dialog).textContent =
+      nextEvent.description || "";
 
-  dialog.querySelector(".next-event-popup__meta").textContent =
-    `${next.date} • ${next.location}`;
+    const image = $("img", dialog);
 
-  dialog.querySelector(".next-event-popup__desc").textContent =
-    next.description || "";
+    if (nextEvent.poster) {
+      image.src = nextEvent.poster;
+      image.alt = `Poster ${nextEvent.title}`;
+      image.onerror = () => image.remove();
+    } else {
+      image.remove();
+    }
 
-  const image = dialog.querySelector("img");
-
-  if (next.poster) {
-    image.src = next.poster;
-    image.alt = `Poster ${next.title}`;
-  } else {
-    image.remove();
-  }
-
-  dialog.querySelector(".next-event-popup__detail")
-    .addEventListener("click", () => {
+    $(".next-event-popup__detail", dialog).addEventListener("click", () => {
       dialog.close();
 
-      document.getElementById("event")
-        ?.scrollIntoView({ behavior: "smooth" });
+      $("#event")?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
 
       document.querySelector(
-        `#event-gallery .event-tile[data-event="${next.id}"]`
+        `#event-gallery .event-tile[data-event="${CSS.escape(nextEvent.id)}"], ` +
+        `#event-spotlight-rail .event-tile[data-event="${CSS.escape(nextEvent.id)}"]`
       )?.click();
     });
 
-  dialog.addEventListener("click", event => {
-    if (event.target === dialog) dialog.close();
-  });
-
-  dialog.addEventListener("close", () => dialog.remove());
-
-  document.body.appendChild(dialog);
-  dialog.showModal();
-
-  // Catat waktu popup benar-benar ditampilkan
-  localStorage.setItem(
-    "kammari_event_popup_last_shown",
-    String(Date.now())
-  );
-}
-
-
-/* ---------- Jalankan sistem event ---------- */
-
-async function loadEventsFromDatabase() {
-  if (!eventGallery && !pastGallery) return;
-
-  try {
-    const response = await fetch(
-      "http://localhost:8080/api/events",
-      { cache: "no-store" }
-    );
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data.events)) {
-      throw new Error("Format data event tidak valid");
-    }
-
-    // Format tanggal Indonesia
-    function formatTanggal(dateISO) {
-      if (!dateISO) return "Jadwal belum diumumkan";
-
-      return new Date(
-        `${dateISO}T12:00:00Z`
-      ).toLocaleDateString("id-ID", {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC"
-      });
-    }
-
-    const statusLabel = {
-      upcoming: "EVENT MENDATANG",
-      ongoing: "BERLANGSUNG",
-      completed: "SELESAI"
-    };
-
-    // Ambil data event dari MySQL
-    EVENTS = data.events.map(item => {
-
-      function parseEventWIB(value) {
-        if (!value) {
-          return { date: "", time: "" };
-        }
-
-        const raw = String(value).trim();
-
-        // Kalau API menyertakan zona waktu,
-        // konversi ke WIB (Asia/Jakarta).
-        const hasTimezone =
-          /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
-
-        if (hasTimezone) {
-          const date = new Date(raw);
-
-          if (!Number.isNaN(date.getTime())) {
-            const parts = new Intl.DateTimeFormat("en-GB", {
-              timeZone: "Asia/Jakarta",
-              year: "numeric",
-              month: "2-digit",
-              day: "2-digit",
-              hour: "2-digit",
-              minute: "2-digit",
-              hourCycle: "h23"
-            }).formatToParts(date);
-
-            const get = type =>
-              parts.find(p => p.type === type)?.value;
-
-            return {
-              date: `${get("year")}-${get("month")}-${get("day")}`,
-              time: `${get("hour")}:${get("minute")}`
-            };
-          }
-        }
-
-        // Tanpa informasi zona waktu:
-        // pertahankan jam yang dikirim API.
-        return {
-          date: raw.slice(0, 10),
-          time: raw.slice(11, 16)
-        };
-      }
-
-      const start = parseEventWIB(item.start_at);
-      const end = parseEventWIB(item.end_at);
-
-      const startDate = start.date;
-      const endDate = end.date;
-      const startTime = start.time;
-
-      const jadwalRutin = String(
-        item.schedule_text ||
-        item.scheduleText ||
-        (
-          String(item.title || "").trim().toLowerCase() === "walking tour"
-            ? "Setiap Selasa, 15.00–18.00 WIB"
-            : ""
-        )
-      ).trim();
-
-      return {
-        id: String(item.id),
-        title: item.title,
-        slug: item.slug,
-
-        status: statusLabel[item.status] || item.status,
-
-        past: item.status === "completed",
-
-        comingSoon:
-          item.status === "upcoming" && !startDate,
-
-        date: startDate
-          ? formatTanggal(startDate) +
-          (startTime ? `, ${startTime} WIB` : "")
-          : jadwalRutin || "Jadwal belum diumumkan",
-
-        dateISO: startDate,
-        endDateISO: endDate || startDate,
-
-        location:
-          item.branch_name || "Kammari Cafe",
-
-        description: item.description || "",
-
-        poster: item.poster || "",
-
-        // Video langsung dari database
-        video: item.video || "",
-
-        registrationUrl: item.registration_url || ""
-      };
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
     });
 
-    console.log(
-      "Event berhasil dimuat dari database:",
-      EVENTS.length
-    );
+    dialog.addEventListener("close", () => dialog.remove());
 
-    renderUpcomingEvents();
-    renderPastEvents();
-    showNearestEventPopup();
+    document.body.appendChild(dialog);
 
-  } catch (error) {
-    console.error("Gagal memuat event:", error);
-
-    if (eventGallery) {
-      const pesan = document.createElement("p");
-      pesan.className = "empty";
-      pesan.textContent =
-        "Gagal memuat event dari database.";
-
-      const expanded =
-        document.getElementById("event-expanded");
-
-      eventGallery.insertBefore(pesan, expanded);
+    if (typeof dialog.showModal === "function") {
+      dialog.showModal();
     }
 
-    if (pastGallery) {
-      pastGallery.innerHTML =
-        '<p class="empty">Gagal memuat event terlaksana.</p>';
+    try {
+      localStorage.setItem(popupKey, String(Date.now()));
+    } catch {
+      // Tidak mengganggu tampilan jika penyimpanan browser diblokir.
     }
   }
-}
 
-// Jalankan setelah halaman siap
-if (document.readyState === "loading") {
-  document.addEventListener(
-    "DOMContentLoaded",
-    loadEventsFromDatabase,
-    { once: true }
-  );
-} else {
-  loadEventsFromDatabase();
-}
+  /* -------------------- LOAD DATA DARI BACKEND -------------------- */
 
-/* EVENT ARCHIVE - LIHAT SEMUA DI TABLET */
+  async function loadEventsFromDatabase() {
+    if (!eventGallery && !pastGallery) return;
 
-document.addEventListener("click", function (event) {
+    try {
+      const response = await fetch(EVENTS_API, {
+        method: "GET",
+        headers: { "Accept": "application/json" },
+        cache: "no-store"
+      });
 
-  // Hanya aktif di tablet
-  const isTablet = window.matchMedia(
-    "(min-width: 721px) and (max-width: 1100px)"
-  ).matches;
+      if (!response.ok) {
+        throw new Error(`Gagal mengambil event (HTTP ${response.status}).`);
+      }
 
-  if (!isTablet) return;
+      const data = await response.json();
 
-  // Gunakan tombol yang sudah ada
-  const button = event.target.closest(".kt-more");
-  if (!button) return;
+      if (!data || !Array.isArray(data.events)) {
+        throw new Error("Format respons API event tidak sesuai.");
+      }
 
-  const gallery = document.getElementById(
-    "past-event-gallery"
-  );
+      EVENTS = data.events.map(normalizeEvent);
 
-  if (!gallery) return;
+      console.info(
+        `[Kammari Events] ${EVENTS.length} event berhasil dimuat.`,
+        EVENTS
+      );
 
-  // Tangani klik tablet tanpa menjalankan
-  // aksi tombol lain pada saat yang sama
-  event.preventDefault();
-  event.stopImmediatePropagation();
+      renderUpcomingEvents();
+      renderPastEvents();
+      showNearestEventPopup();
 
-  // Simpan tulisan awal tombol
-  if (!button.dataset.tabletOriginalLabel) {
-    button.dataset.tabletOriginalLabel =
-      button.textContent.trim();
+    } catch (error) {
+      console.error("[Kammari Events] Gagal memuat data:", error);
+
+      if (eventGallery) {
+        $("#event-load-error")?.remove();
+
+        const message = document.createElement("p");
+        message.id = "event-load-error";
+        message.className = "empty";
+        message.textContent =
+          "Event belum dapat dimuat. Periksa koneksi backend dan database.";
+
+        const expanded = $("#event-expanded");
+        if (expanded && expanded.parentElement === eventGallery) {
+          eventGallery.insertBefore(message, expanded);
+        } else {
+          eventGallery.appendChild(message);
+        }
+      }
+
+      if (pastGallery) {
+        pastGallery.innerHTML =
+          '<p class="empty">Galeri event belum dapat dimuat.</p>';
+      }
+    }
   }
 
-  // Buka atau tutup poster tambahan
-  const expanded = gallery.classList.toggle(
-    "kt-tablet-expanded"
-  );
+  /* -------------------- INISIALISASI -------------------- */
 
-  button.textContent = expanded
-    ? "Tampilkan lebih sedikit"
-    : button.dataset.tabletOriginalLabel;
+  function init() {
+    setupRegistrationLinks();
+    setupEventDetail();
+    loadEventsFromDatabase();
+  }
 
-  button.setAttribute(
-    "aria-expanded",
-    String(expanded)
-  );
-
-}, true);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init, { once: true });
+  } else {
+    init();
+  }
+})();

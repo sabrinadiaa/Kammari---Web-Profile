@@ -8,19 +8,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -28,92 +24,101 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 public class SecurityConfig {
 
-    // =========================================
-    // PASSWORD ENCODER
-    // =========================================
+    // =====================================================
+    // 1. PASSWORD ENCODER
+    // =====================================================
 
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // =========================================
-    // USER DETAILS SERVICE
-    // =========================================
+    // =====================================================
+    // 2. ADMIN AUTHENTICATION
+    // Login menggunakan email atau username.
+    // Hanya akun ADMIN aktif yang diperbolehkan.
+    // =====================================================
 
     @Bean
-    UserDetailsService ownerDetails(JdbcTemplate jdbc) {
+    UserDetailsService adminDetails(JdbcTemplate jdbc) {
 
-        return email -> jdbc.query("""
-
-                SELECT email, password AS password_hash, role
+        return identifier -> jdbc.query("""
+                SELECT
+                    email,
+                    username,
+                    password AS password_hash,
+                    role
                 FROM users
-                WHERE email = ?
+                WHERE (
+                    LOWER(email) = LOWER(?)
+                    OR LOWER(username) = LOWER(?)
+                )
+                AND role = 'ADMIN'
+                AND COALESCE(is_active, 1) = 1
                 LIMIT 1
-
                 """,
 
                 (row, rowNumber) -> User
-                        .withUsername(row.getString("email"))
-                        .password(row.getString("password_hash"))
-                        .roles(row.getString("role"))
-                        .build(),
+                    .withUsername(identifier)
+                    .password(row.getString("password_hash"))
+                    .roles(row.getString("role"))
+                    .build(),
 
-                email
+                identifier,
+                identifier
 
-        ).stream().findFirst()
-                .orElseThrow(() ->
-                        new UsernameNotFoundException(
-                                "Akun tidak ditemukan"
-                        )
-                );
+        ).stream().findFirst().orElseThrow(() ->
+            new UsernameNotFoundException(
+                "Akun Admin tidak ditemukan atau tidak aktif."
+            )
+        );
     }
 
-    // =========================================
-    // CORS CONFIGURATION
-    // =========================================
+    // =====================================================
+    // 3. CORS CONFIGURATION
+    // =====================================================
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Izinkan Front-End localhost
         configuration.setAllowedOrigins(List.of(
-                "http://localhost",
-                "http://127.0.0.1"
+            "http://localhost:8080",
+            "http://127.0.0.1:8080",
+            "http://localhost",
+            "http://127.0.0.1"
         ));
 
-        // API menu hanya membutuhkan GET
         configuration.setAllowedMethods(List.of(
-                "GET",
-                "OPTIONS"
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE",
+            "OPTIONS"
         ));
 
-        // Izinkan header permintaan
         configuration.setAllowedHeaders(List.of("*"));
 
-        // API menu publik tidak membutuhkan cookie lintas origin
-        configuration.setAllowCredentials(false);
+        configuration.setAllowCredentials(true);
 
-        // Cache hasil preflight selama 1 jam
         configuration.setMaxAge(3600L);
 
         UrlBasedCorsConfigurationSource source =
-                new UrlBasedCorsConfigurationSource();
+            new UrlBasedCorsConfigurationSource();
 
-        // Terapkan khusus endpoint menu
         source.registerCorsConfiguration(
-                "/api/**",
-                configuration
+            "/api/**",
+            configuration
         );
 
         return source;
     }
 
-    // =========================================
-    // SECURITY FILTER CHAIN
-    // =========================================
+    // =====================================================
+    // 4. SECURITY FILTER CHAIN
+    // =====================================================
 
     @Bean
     SecurityFilterChain securityFilterChain(
@@ -121,98 +126,180 @@ public class SecurityConfig {
 
         return http
 
-                // Aktifkan CORS
-                .cors(Customizer.withDefaults())
+            // CORS
+            .cors(Customizer.withDefaults())
 
-                .authorizeHttpRequests(auth -> auth
+            // CSRF tetap aktif.
+            // Token diambil melalui /api/auth/csrf.
+            .csrf(Customizer.withDefaults())
 
-                        // Login Owner bisa diakses tanpa sesi
-                        .requestMatchers(
-                                "/owner/login.html",
-                                "/owner/css/**",
-                                "/owner/js/**"
-                        ).permitAll()
+            // =================================================
+            // AUTHORIZATION
+            // =================================================
 
-                        // API publik untuk pengunjung
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/auth/csrf",
-                                "/api/**",
-                                "/api/events",
-                                "/api/facilities",
-                                "/api/branches"
-                        ).permitAll()
+            .authorizeHttpRequests(auth -> auth
 
-                        // Izinkan preflight untuk API menu
-                        .requestMatchers(
-                                HttpMethod.OPTIONS,
-                                "/api/menu"
-                        ).permitAll()
+                // ---------------------------------------------
+                // A. HALAMAN LOGIN DAN PEMULIHAN PASSWORD
+                // ---------------------------------------------
 
-                        // Dashboard dan CRUD hanya untuk Owner
-                        .requestMatchers(
-                                "/api/owner/**",
-                                "/owner/**"
-                        ).hasRole("OWNER")
+                .requestMatchers(
+                    "/admin/login.html",
+                    "/admin/forgot-password.html",
+                    "/admin/reset-password.html"
+                ).permitAll()
 
-                        // API lain tidak terbuka otomatis
-                        .requestMatchers("/api/**").denyAll()
+                // ---------------------------------------------
+                // B. ASSET HALAMAN ADMIN
+                // CSS, JavaScript, gambar dan font.
+                // ---------------------------------------------
 
-                        // Halaman pengunjung tetap publik
-                        .anyRequest().permitAll()
+                .requestMatchers(
+                    "/admin/css/**",
+                    "/admin/js/**",
+                    "/admin/assets/**"
+                ).permitAll()
+
+                // ---------------------------------------------
+                // C. PUBLIC API WEBSITE PENGUNJUNG
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/auth/csrf",
+                    "/api/menu",
+                    "/api/events",
+                    "/api/facilities",
+                    "/api/branches",
+                    "/uploads/**"
+                ).permitAll()
+
+                // ---------------------------------------------
+                // D. PASSWORD RECOVERY
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    HttpMethod.POST,
+                    "/api/auth/password/forgot",
+                    "/api/auth/password/reset"
+                ).permitAll()
+
+                // ---------------------------------------------
+                // E. LOGIN DAN LOGOUT
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    "/api/auth/login",
+                    "/api/auth/logout"
+                ).permitAll()
+
+                // ---------------------------------------------
+                // F. PREFLIGHT REQUEST
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    HttpMethod.OPTIONS,
+                    "/**"
+                ).permitAll()
+
+                // ---------------------------------------------
+                // G. SELURUH HALAMAN PORTAL ADMIN
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    "/admin",
+                    "/admin/",
+                    "/admin/**"
+                ).hasRole("ADMIN")
+
+                // ---------------------------------------------
+                // H. SELURUH API ADMIN
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    "/api/admin/**"
+                ).hasRole("ADMIN")
+
+                // ---------------------------------------------
+                // I. API LAIN DITUTUP SECARA DEFAULT
+                // ---------------------------------------------
+
+                .requestMatchers(
+                    "/api/**"
+                ).denyAll()
+
+                // ---------------------------------------------
+                // J. WEBSITE PENGUNJUNG TETAP PUBLIK
+                // ---------------------------------------------
+
+                .anyRequest().permitAll()
+            )
+
+            // =================================================
+            // 5. EXCEPTION HANDLING
+            // =================================================
+
+            .exceptionHandling(errors -> errors
+
+                // API tanpa login mendapatkan HTTP 401.
+                // Halaman Admin tanpa login diarahkan ke login.
+                .defaultAuthenticationEntryPointFor(
+                    new HttpStatusEntryPoint(
+                        HttpStatus.UNAUTHORIZED
+                    ),
+                    request ->
+                        request.getServletPath().startsWith("/api/")
                 )
+            )
 
-                // Error 401 untuk API yang membutuhkan login
-                .exceptionHandling(errors ->
-                        errors.defaultAuthenticationEntryPointFor(
-                                new HttpStatusEntryPoint(
-                                        HttpStatus.UNAUTHORIZED
-                                ),
-                                request -> request
-                                        .getServletPath()
-                                        .startsWith("/api/")
-                        )
-                )
+            // =================================================
+            // 6. FORM LOGIN
+            // =================================================
 
-                // Proses login melalui Spring Security
-                .formLogin(form -> form
+            .formLogin(form -> form
 
-                        .loginPage("/owner/login.html")
+                .loginPage("/admin/login.html")
 
-                        .loginProcessingUrl("/api/auth/login")
+                .loginProcessingUrl("/api/auth/login")
 
-                        .usernameParameter("email")
+                .usernameParameter("email")
 
-                        .successHandler(
-                                (request, response, authentication) ->
-                                        response.setStatus(204)
-                        )
+                .passwordParameter("password")
 
-                        .failureHandler(
-                                (request, response, exception) ->
-                                        response.setStatus(401)
-                        )
+                .successHandler((request, response, authentication) -> {
+                    response.setStatus(HttpStatus.NO_CONTENT.value());
+                })
 
-                        .permitAll()
-                )
+                .failureHandler((request, response, exception) -> {
+                    response.setStatus(HttpStatus.UNAUTHORIZED.value());
+                })
 
-                // Logout dan mengakhiri sesi
-                .logout(logout -> logout
+                .permitAll()
+            )
 
-                        .logoutUrl("/api/auth/logout")
+            // =================================================
+            // 7. LOGOUT
+            // =================================================
 
-                        .invalidateHttpSession(true)
+            .logout(logout -> logout
 
-                        .clearAuthentication(true)
+                .logoutUrl("/api/auth/logout")
 
-                        .deleteCookies("JSESSIONID")
+                .invalidateHttpSession(true)
 
-                        .logoutSuccessHandler(
-                                (request, response, authentication) ->
-                                        response.setStatus(204)
-                        )
-                )
+                .clearAuthentication(true)
 
-                .build();
+                .deleteCookies("JSESSIONID")
+
+                .logoutSuccessHandler((request, response, authentication) -> {
+                    response.setStatus(HttpStatus.NO_CONTENT.value());
+                })
+            )
+
+            // =================================================
+            // 8. BUILD SECURITY
+            // =================================================
+
+            .build();
     }
 }

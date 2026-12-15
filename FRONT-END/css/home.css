@@ -2171,8 +2171,8 @@
 
 /* ==========================================
    OUR STORY - KAMMARI
-   Desktop : Slide mengikuti scroll
-   Mobile  : Slide mengikuti swipe
+   Desktop & HP/tablet portrait : slide mengikuti scroll
+   Ukuran layar lainnya         : slide mengikuti swipe
 ========================================== */
 
 /* ==========================================
@@ -2972,39 +2972,47 @@
 
 /* ==========================================
    DESKTOP - SCROLL SLIDER
-   HARUS sama dengan matchMedia di JavaScript:
-   (min-width: 761px) and (min-height: 600px)
+   Sinkron dengan mqDesktop di beranda.js
 ========================================== */
 
-@media (min-width: 761px) and (min-height: 600px) {
+@media (min-width: 1101px) and (min-height: 600px),
+       (min-width: 761px) and (max-width: 1100px) and (orientation: landscape) and (min-height: 600px) {
 
   .story-scroll {
-    height: 300vh;              /* 100vh per slide */
+    height: 300svh;
   }
 
   .story-sticky {
     position: sticky;
-    top: 90px;                  /* sesuaikan dengan tinggi header */
-    height: calc(100vh - 110px);
-    min-height: 600px;
+    top: 90px;
+    height: calc(100svh - 110px);
+    min-height: 0;
 
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-}
-
-
-/* Layar desktop pendek (laptop kecil): padatkan slide 3
-   supaya papan tidak lebih tinggi dari area sticky */
-
-@media (min-width: 761px) and (min-height: 600px) and (max-height: 780px) {
-
-  .story-slide--arch {
-    padding: 28px 5% 50px;
+  .story-board {
+    transform-origin: center center;
   }
 
+  .story-section {
+    padding-top: 65px;
+    padding-bottom: 48px;
+  }
+
+  .story-intro {
+    margin-bottom: 28px;
+  }
+
+  /* Penempatan diagram pada slide ketiga */
+  .story-slide--arch {
+    justify-content: center;
+    padding: 70px 5% 40px;
+  }
+
+  /* Padatkan isi agar tetap muat pada area sticky */
   .story-slide--arch .story-arch {
     margin-top: 32px;
     gap: 16px;
@@ -3031,12 +3039,21 @@
 
 }
 
+/* Elemen intro tidak boleh memaksa kolom melebar */
+@media (min-width: 761px) {
+  .story-intro > * {
+    min-width: 0;
+  }
+}
+
 
 /* ==========================================
-   TABLET & HP
+   TABLET PORTRAIT & HP
+   Sinkron dengan mqMobile di beranda.js
 ========================================== */
 
-@media (max-width: 760px) {
+@media (max-width: 760px),
+       (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
 
   .story-intro {
     grid-template-columns: 1fr;
@@ -3047,23 +3064,25 @@
     margin-left: 0;
   }
 
-  /* Tidak menggunakan sticky di HP */
-
+  /* Slide berganti saat pengguna scroll */
   .story-scroll {
-    height: auto;
+    height: 300svh;
   }
 
   .story-sticky {
-    position: relative;
-    top: auto;
+    position: sticky;
+    top: 64px;
     height: auto;
     min-height: 0;
     display: block;
   }
 
+  /* Ukuran dan skala papan dihitung oleh beranda.js */
   .story-board {
+    max-width: none;
     min-height: 560px;
     border-width: 8px;
+    transform-origin: top left;
   }
 
   .story-board::after {
@@ -3073,9 +3092,7 @@
     height: 28px;
   }
 
-
   /* SLIDE */
-
   .story-slide {
     min-height: 560px;
   }
@@ -3093,17 +3110,13 @@
     font-size: .66rem;
   }
 
-
   /* SLIDE 1 & 2 */
-
   .story-slide--about,
   .story-slide--brand {
     padding: 105px 5% 56px;
   }
 
-
   /* FOTO SLIDE 1 */
-
   .story-slide--about .story-photo--main {
     top: 100px;
     left: 5%;
@@ -3126,9 +3139,7 @@
     height: 125px;
   }
 
-
   /* FOTO SLIDE 2 */
-
   .story-slide--brand .story-photo--tall {
     top: 100px;
     left: 5%;
@@ -3152,9 +3163,7 @@
     height: 135px;
   }
 
-
-  /* NOTE SLIDE 1 & 2 */
-
+  /* CATATAN SLIDE 1 & 2 */
   .story-slide--about .story-note,
   .story-slide--brand .story-note {
     position: relative;
@@ -3167,7 +3176,8 @@
 
   .story-slide--about .story-note p,
   .story-slide--brand .story-note p {
-    font-size: 12.5px;
+    font-size: 16px;
+    line-height: 1.65;
   }
 
   .story-stamp,
@@ -3176,23 +3186,22 @@
     display: none;
   }
 
-
   /* SLIDE 3 */
-
   .story-slide--arch {
-    min-height: 560px;
-    padding: 118px 5% 56px;
+    min-height: 0;
+    padding: 96px 4% 28px;
   }
 
   .story-root {
+    margin-top: 0;
     font-size: 1.15rem;
     padding: 10px 22px;
   }
 
   .story-arch {
     grid-template-columns: 1fr;
-    gap: 20px;
-    margin-top: 34px;
+    gap: 12px;
+    margin-top: 22px;
   }
 
   .story-arch::before,
@@ -3204,6 +3213,27 @@
     transform: none;
   }
 
+  .story-arch__note {
+    margin-top: 14px;
+    padding: 10px 14px;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  .story-card {
+    padding: 12px 14px;
+  }
+
+  .story-card h4 {
+    margin: 6px 0 4px;
+    font-size: 19px;
+  }
+
+  .story-card p {
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
   .story-citywalk {
     flex-wrap: wrap;
     gap: 12px;
@@ -3212,6 +3242,8 @@
   .story-citywalk p {
     flex-basis: 100%;
     order: 3;
+    font-size: 16px;
+    line-height: 1.65;
   }
 
   .story-walk__arrow {
@@ -3322,84 +3354,6 @@
     transition: none;
     animation: none;
   }
-}
-
-/* ==========================================
-   REVISI SLIDE 3
-========================================== */
-
-/* Diagram agak turun karena City Walk dihapus */
-@media (min-width: 761px) {
-  .story-slide--arch {
-    justify-content: center;
-    padding: 70px 5% 40px;
-  }
-}
-
-/* ==========================================
-   HP: SLIDE BERGANTI SAAT SCROLL
-   Tempel di AKHIR home.css (paling bawah).
-   JS otomatis memperkecil papan supaya muat di layar.
-========================================== */
-
-@media (max-width: 760px) {
-
-  .story-scroll {
-    --story-top: 64px;            /* tinggi header HP — sesuaikan */
-    height: 300vh;
-    height: 300svh;               /* 100 layar per slide */
-  }
-
-  .story-sticky {
-    position: sticky;
-    top: var(--story-top);
-    height: auto;                 /* diatur JS */
-    min-height: 0;
-    display: block;
-  }
-
-  /* lebar & scale diatur JS supaya papan muat di layar */
-  .story-board {
-    max-width: none;
-    transform-origin: top left;
-  }
-
-  /* Slide 3 dipadatkan agar tidak terlalu tinggi */
-  .story-slide--arch {
-    min-height: 0;
-    padding: 96px 4% 28px;
-  }
-
-  .story-slide--arch .story-root {
-    margin-top: 0;
-  }
-
-  .story-slide--arch .story-arch__note {
-    margin-top: 14px;
-    padding: 10px 14px;
-    font-size: 12px;
-    line-height: 1.55;
-  }
-
-  .story-slide--arch .story-arch {
-    gap: 12px;
-    margin-top: 22px;
-  }
-
-  .story-slide--arch .story-card {
-    padding: 12px 14px;
-  }
-
-  .story-slide--arch .story-card h4 {
-    margin: 6px 0 4px;
-    font-size: 19px;
-  }
-
-  .story-slide--arch .story-card p {
-    font-size: 12px;
-    line-height: 1.5;
-  }
-
 }
 
 /* KAMMARI — THE LITTLE MENU BOOK */
@@ -5039,62 +4993,6 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
     );
   }
 
-  .story-intro > * {
-    min-width: 0;
-  }
-
-}
-
-/* OUR STORY: desktop dan laptop */
-@media (min-width: 761px) and (min-height: 600px) {
-
-  .story-scroll {
-    height: 300svh;
-  }
-
-  .story-sticky {
-    position: sticky;
-    top: 90px;
-    height: calc(100svh - 110px);
-
-    /* Jangan memaksakan tinggi minimum 600px */
-    min-height: 0;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  /* Papan tetap proporsional saat diperkecil JS */
-  .story-board {
-    transform-origin: center center;
-  }
-
-}
-
-/* HP: pertahankan titik transformasi semula */
-@media (max-width: 760px) {
-
-  .story-board {
-    transform-origin: top left;
-  }
-
-}
-
-
-/* KAMMARI - COMPACT ABOUT SECTION */
-
-@media (min-width: 761px) {
-
-  .story-section {
-    padding-top: 65px;
-    padding-bottom: 48px;
-  }
-
-  .story-intro {
-    margin-bottom: 28px;
-  }
-
 }
 
 /* ==========================================
@@ -5164,4 +5062,3 @@ body[data-page="home"] .fg-section .fg-dot.is-active {
   }
 
 }
-

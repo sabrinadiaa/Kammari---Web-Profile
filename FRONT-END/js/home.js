@@ -983,9 +983,12 @@ document.addEventListener("click", function (event) {
 
   // HARUS sama dengan media query di CSS
   const mqDesktop = window.matchMedia(
-    "(min-width: 761px) and (min-height: 600px)"
+    "(min-width: 1101px) and (min-height: 600px), (min-width: 761px) and (max-width: 1100px) and (orientation: landscape) and (min-height: 600px)"
   );
-  const mqMobile = window.matchMedia("(max-width: 760px)");
+
+  const mqMobile = window.matchMedia(
+    "(max-width: 760px), (min-width: 761px) and (max-width: 1100px) and (orientation: portrait)"
+  );
 
   const reduceMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"

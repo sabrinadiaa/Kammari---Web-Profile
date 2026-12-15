@@ -35,6 +35,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const availableInput = $("newMenuAvailable");
   const recommendedInput = $("newMenuRecommended");
+  let preservedMenuFlags = null;
+  const menuIsAvailable = () => availableInput ? availableInput.checked : (preservedMenuFlags?.isAvailable ?? true);
+  const menuIsRecommended = () => recommendedInput ? recommendedInput.checked : (preservedMenuFlags?.isRecommended ?? false);
 
   function resolveMediaUrl(value) {
     const raw = String(value || "").trim().replace(/\\/g, "/");
@@ -415,14 +418,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const branchCell = document.createElement("td");
     branchCell.textContent = item.branchName || branch;
 
-    const statusCell = document.createElement("td");
-    const statusBadge = document.createElement("span");
-    const active = item.isActive !== false && item.isActive !== 0;
-    const available = item.isAvailable === true || item.isAvailable === 1;
-    statusBadge.className = `admin-badge ${!active ? "muted" : available ? "success" : "warning"}`;
-    statusBadge.textContent = !active ? "Nonaktif" : available ? "Tersedia" : "Habis";
-    statusCell.appendChild(statusBadge);
-
     const actionCell = document.createElement("td");
     actionCell.className = "menu-row-actions";
 
@@ -431,7 +426,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const deleteButton = makeButton("Hapus", "delete-button");
 
     actionCell.append(savePriceButton, editButton, deleteButton);
-    row.append(photoCell, nameCell, categoryCell, priceCell, branchCell, statusCell, actionCell);
+    row.append(photoCell, nameCell, categoryCell, priceCell, branchCell, actionCell);
 
     savePriceButton.addEventListener("click", async () => {
       let price;
@@ -611,11 +606,12 @@ document.addEventListener("DOMContentLoaded", () => {
     addForm.reset();
 
     editId = null;
+    preservedMenuFlags = null;
     originalImage = null;
 
     newBranchSelect.disabled = false;
-    availableInput.checked = true;
-    recommendedInput.checked = false;
+    if (availableInput) availableInput.checked = true;
+    if (recommendedInput) recommendedInput.checked = false;
 
     clearPreview();
     setFormStatus("");
@@ -651,8 +647,8 @@ document.addEventListener("DOMContentLoaded", () => {
     newBranchSelect.value = branchSelect.value;
     newBranchSelect.disabled = false;
 
-    availableInput.checked = true;
-    recommendedInput.checked = false;
+    if (availableInput) availableInput.checked = true;
+    if (recommendedInput) recommendedInput.checked = false;
 
     showForm();
 
@@ -695,6 +691,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (version !== formVersion) return;
 
     editId = id;
+    preservedMenuFlags = { isAvailable: detail.isAvailable !== false, isRecommended: detail.isRecommended === true };
 
     formHeading.textContent = "Edit Menu";
     submitButton.textContent = "Simpan Perubahan";
@@ -708,11 +705,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     originalImage = detail.image || null;
 
-    availableInput.checked =
-      detail.isAvailable === true;
+    if (availableInput) availableInput.checked = detail.isAvailable === true;
 
-    recommendedInput.checked =
-      detail.isRecommended === true;
+    if (recommendedInput) recommendedInput.checked = detail.isRecommended === true;
 
     previewExistingImage(originalImage);
 
@@ -845,8 +840,8 @@ document.addEventListener("DOMContentLoaded", () => {
           description,
           price,
           image,
-          isAvailable: availableInput.checked,
-          isRecommended: recommendedInput.checked
+          isAvailable: menuIsAvailable(),
+          isRecommended: menuIsRecommended()
         })
       });
 

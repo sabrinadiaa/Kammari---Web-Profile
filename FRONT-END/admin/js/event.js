@@ -8,7 +8,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const $ = (id) => document.getElementById(id);
 
-  const branchFilter = $("branchFilter");
+  // =========================================
+  // ELEMENT HALAMAN
+  // =========================================
+
   const searchInput = $("eventSearch");
   const tableBody = $("eventTableBody");
   const eventCount = $("eventCount");
@@ -24,37 +27,69 @@ document.addEventListener("DOMContentLoaded", () => {
   const formMessage = $("eventFormMessage");
 
   const titleInput = $("eventTitle");
-  const branchInput = $("eventBranch");
   const statusInput = $("eventStatus");
   const startInput = $("eventStart");
   const endInput = $("eventEnd");
   const descriptionInput = $("eventDescription");
   const posterInput = $("eventPoster");
-  const videoInput = $("eventVideo");
   const registrationInput = $("eventRegistration");
 
   const posterPreview = $("eventPosterPreview");
-  const videoPreview = $("eventVideoPreview");
+
+  const requiredElements = [
+    searchInput,
+    tableBody,
+    eventCount,
+    statusMessage,
+    addButton,
+    formSection,
+    form,
+    formTitle,
+    closeButton,
+    cancelButton,
+    saveButton,
+    formMessage,
+    titleInput,
+    statusInput,
+    startInput,
+    endInput,
+    descriptionInput,
+    posterInput,
+    registrationInput,
+    posterPreview
+  ];
+
+  if (requiredElements.some(element => !element)) {
+    console.error(
+      "Event.js: Elemen HTML Event tidak lengkap."
+    );
+    return;
+  }
+
+  // =========================================
+  // STATE
+  // =========================================
 
   let events = [];
+
   let editingId = null;
+
+  // Cabang lama dipertahankan secara internal.
+  // Tidak ada dropdown cabang pada antarmuka.
+  let editingBranchId = null;
+
   let saving = false;
   let loadVersion = 0;
   let formVersion = 0;
 
   let originalPoster = null;
   let originalVideo = null;
-  let posterObjectUrl = null;
-  let videoObjectUrl = null;
 
-  function resolveMediaUrl(value) {
-    const raw = String(value || "").trim().replace(/\\/g, "/");
-    if (!raw) return "";
-    if (/^https?:\/\//i.test(raw)) return raw;
-    if (/^\/uploads\/events\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(raw)) return raw;
-    const path = raw.replace(/^\/+/, "");
-    return path.startsWith("assets/") && !path.split("/").includes("..") ? `/${path}` : "";
-  }
+  let posterObjectUrl = null;
+
+  // =========================================
+  // STATUS EVENT
+  // =========================================
 
   const statusLabels = {
     draft: "Draft",
@@ -65,7 +100,36 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   // =========================================
-  // API & AUTH
+  // MEDIA URL
+  // =========================================
+
+  function resolveMediaUrl(value) {
+    const raw = String(value || "")
+      .trim()
+      .replace(/\\/g, "/");
+
+    if (!raw) return "";
+
+    if (/^https?:\/\//i.test(raw)) {
+      return raw;
+    }
+
+    if (
+      /^\/uploads\/events\/[a-f0-9-]{36}\.(jpg|png|webp|mp4|webm)$/i.test(raw)
+    ) {
+      return raw;
+    }
+
+    const path = raw.replace(/^\/+/, "");
+
+    return path.startsWith("assets/") &&
+      !path.split("/").includes("..")
+      ? `/${path}`
+      : "";
+  }
+
+  // =========================================
+  // API & AUTHENTICATION
   // =========================================
 
   async function api(path, options = {}) {
@@ -79,8 +143,7 @@ document.addEventListener("DOMContentLoaded", () => {
       response.status === 401 ||
       (
         response.redirected &&
-        new URL(response.url).pathname ===
-          "/admin/login.html"
+        new URL(response.url).pathname === "/admin/login.html"
       )
     ) {
       window.location.replace("/admin/login.html");
@@ -116,33 +179,61 @@ document.addEventListener("DOMContentLoaded", () => {
       );
     }
 
-    return { [csrf.headerName]: csrf.token };
+    return {
+      [csrf.headerName]: csrf.token
+    };
   }
 
-  function getErrorMessage(response, action) {
+  async function getErrorMessage(response, action) {
+    try {
+      const data = await response.clone().json();
+
+      if (data.detail || data.message) {
+        return data.detail || data.message;
+      }
+    } catch {
+      // Gunakan pesan berdasarkan HTTP status.
+    }
+
     switch (response.status) {
       case 400:
         return "Data event tidak valid. Periksa kembali form.";
+
       case 404:
         return "Event tidak ditemukan.";
+
       case 409:
         return "Judul atau slug event sudah digunakan.";
+
       case 413:
         return "Ukuran file terlalu besar.";
+
       case 415:
         return "Format file tidak didukung.";
+
+      case 500:
+        return "Terjadi kesalahan pada server.";
+
       default:
         return `${action} gagal (HTTP ${response.status}).`;
     }
   }
 
+  // =========================================
+  // STATUS MESSAGE
+  // =========================================
+
   function setStatus(message, error = false) {
     statusMessage.textContent = message;
-    statusMessage.style.color = error ? "#A33C32" : "";
+
+    statusMessage.style.color = error
+      ? "#A33C32"
+      : "";
   }
 
   function setFormStatus(message, error = false) {
     formMessage.textContent = message;
+
     formMessage.style.color = error
       ? "#A33C32"
       : "#426A47";
@@ -202,45 +293,28 @@ document.addEventListener("DOMContentLoaded", () => {
       URL.revokeObjectURL(posterObjectUrl);
       posterObjectUrl = null;
     }
-
-    if (videoObjectUrl) {
-      URL.revokeObjectURL(videoObjectUrl);
-      videoObjectUrl = null;
-    }
   }
 
   function updateMediaPreview() {
     clearObjectUrls();
 
     const posterFile = posterInput.files?.[0] || null;
-    const videoFile = videoInput.files?.[0] || null;
 
-    const posterSource = posterFile
-      ? (posterObjectUrl = URL.createObjectURL(posterFile))
-      : originalPoster;
+    let posterSource = "";
 
-    const videoSource = videoFile
-      ? (videoObjectUrl = URL.createObjectURL(videoFile))
-      : originalVideo;
+    if (posterFile) {
+      posterObjectUrl = URL.createObjectURL(posterFile);
+      posterSource = posterObjectUrl;
+    } else if (originalPoster) {
+      posterSource = resolveMediaUrl(originalPoster);
+    }
 
     if (posterSource) {
-      posterPreview.src = resolveMediaUrl(posterSource);
+      posterPreview.src = posterSource;
       posterPreview.hidden = false;
     } else {
       posterPreview.hidden = true;
       posterPreview.removeAttribute("src");
-    }
-
-    videoPreview.pause();
-
-    if (videoSource) {
-      videoPreview.src = resolveMediaUrl(videoSource);
-      videoPreview.hidden = false;
-      videoPreview.load();
-    } else {
-      videoPreview.hidden = true;
-      videoPreview.removeAttribute("src");
-      videoPreview.load();
     }
   }
 
@@ -251,16 +325,14 @@ document.addEventListener("DOMContentLoaded", () => {
     originalVideo = null;
 
     posterInput.value = "";
-    videoInput.value = "";
 
     posterPreview.hidden = true;
     posterPreview.removeAttribute("src");
-
-    videoPreview.pause();
-    videoPreview.hidden = true;
-    videoPreview.removeAttribute("src");
-    videoPreview.load();
   }
+
+  // =========================================
+  // VALIDASI MEDIA
+  // =========================================
 
   function validateMedia(file, type) {
     if (!file) return;
@@ -292,22 +364,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   posterInput.addEventListener("change", () => {
     try {
-      validateMedia(posterInput.files?.[0], "poster");
+      validateMedia(
+        posterInput.files?.[0],
+        "poster"
+      );
+
       setFormStatus("");
+
     } catch (error) {
       posterInput.value = "";
-      setFormStatus(error.message, true);
-    }
-
-    updateMediaPreview();
-  });
-
-  videoInput.addEventListener("change", () => {
-    try {
-      validateMedia(videoInput.files?.[0], "video");
-      setFormStatus("");
-    } catch (error) {
-      videoInput.value = "";
       setFormStatus(error.message, true);
     }
 
@@ -324,6 +389,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const headers = await csrfHeaders();
 
     const data = new FormData();
+
     data.append("file", file);
     data.append("type", type);
 
@@ -337,11 +403,11 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     // Content-Type sengaja tidak ditentukan.
-    // Browser otomatis menambahkan multipart boundary.
+    // Browser mengatur multipart boundary otomatis.
 
     if (!response.ok) {
       throw new Error(
-        getErrorMessage(response, `Upload ${type}`)
+        await getErrorMessage(response, `Upload ${type}`)
       );
     }
 
@@ -375,23 +441,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const version = ++loadVersion;
 
     tableBody.replaceChildren();
+
     eventCount.textContent = "Memuat event...";
+
     setStatus("");
 
     try {
-      const branch = branchFilter.value;
-
-      const query = branch
-        ? `?branch=${encodeURIComponent(branch)}`
-        : "";
-
-      const response = await api(
-        `/api/admin/events${query}`
-      );
+      // Mengambil seluruh event tanpa filter cabang.
+      const response = await api("/api/admin/events");
 
       if (!response.ok) {
         throw new Error(
-          getErrorMessage(response, "Mengambil event")
+          await getErrorMessage(response, "Mengambil event")
         );
       }
 
@@ -406,16 +467,42 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       events = result;
+
       renderEvents();
 
     } catch (error) {
       if (version !== loadVersion) return;
 
       events = [];
+
       eventCount.textContent = "Gagal memuat event";
+
       setStatus(error.message, true);
+
       console.error("Gagal memuat event:", error);
+
+      tableBody.innerHTML = `
+        <tr>
+          <td colspan="4" class="empty-state">
+            ${escapeHtml(error.message)}
+          </td>
+        </tr>
+      `;
     }
+  }
+
+  // =========================================
+  // HTML ESCAPE
+  // =========================================
+
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[char]));
   }
 
   // =========================================
@@ -435,28 +522,33 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderRow(item) {
     const row = document.createElement("tr");
 
+    // Nama Event
     const nameCell = document.createElement("td");
+
     nameCell.className = "event-title";
     nameCell.textContent = item.title || "-";
 
-    const branchCell = document.createElement("td");
-    branchCell.textContent =
-      item.branchName || "Semua Cabang";
-
+    // Jadwal
     const dateCell = document.createElement("td");
+
     dateCell.textContent = formatDate(item.startAt);
 
+    // Status
     const statusCell = document.createElement("td");
 
     const badge = document.createElement("span");
+
     badge.className =
       `status-pill ${item.status || ""}`;
+
     badge.textContent =
       statusLabels[item.status] || item.status || "-";
 
     statusCell.appendChild(badge);
 
+    // Aksi
     const actions = document.createElement("td");
+
     actions.className = "event-actions";
 
     const editButton = createButton(
@@ -464,80 +556,89 @@ document.addEventListener("DOMContentLoaded", () => {
       "secondary-button"
     );
 
-    const cancelEventButton = createButton(
+    const deleteButton = createButton(
       "Hapus",
       "danger-button"
     );
 
-    actions.append(editButton, cancelEventButton);
+    actions.append(editButton, deleteButton);
 
+    // Tabel hanya memiliki empat kolom.
     row.append(
       nameCell,
-      branchCell,
       dateCell,
       statusCell,
       actions
     );
 
+    // EDIT
     editButton.addEventListener("click", async () => {
+      if (saving) return;
+
+      editButton.disabled = true;
+
       try {
         await openEditForm(item.id);
       } catch (error) {
         setStatus(error.message, true);
+      } finally {
+        editButton.disabled = false;
       }
     });
 
-    cancelEventButton.addEventListener(
-      "click",
-      async () => {
-        if (saving) return;
+    // DELETE
+    deleteButton.addEventListener("click", async () => {
+      if (saving) return;
 
-        const confirmed = window.confirm(
-          `Hapus event "${item.title}" secara permanen?\n\n` +
-          "Tindakan ini tidak dapat dibatalkan."
+      const confirmed = window.confirm(
+        `Hapus event "${item.title}" secara permanen?\n\n` +
+        "Tindakan ini tidak dapat dibatalkan."
+      );
+
+      if (!confirmed) return;
+
+      deleteButton.disabled = true;
+      deleteButton.textContent = "Menghapus...";
+
+      try {
+        const headers = await csrfHeaders();
+
+        const response = await api(
+          `/api/admin/events/${encodeURIComponent(item.id)}`,
+          {
+            method: "DELETE",
+            headers
+          }
         );
 
-        if (!confirmed) return;
-
-        cancelEventButton.disabled = true;
-        cancelEventButton.textContent = "Menghapus...";
-
-        try {
-          const headers = await csrfHeaders();
-
-          const response = await api(
-            `/api/admin/events/${encodeURIComponent(item.id)}`,
-            {
-              method: "DELETE",
-              headers
-            }
+        if (!response.ok) {
+          throw new Error(
+            await getErrorMessage(response, "Hapus event")
           );
-
-          if (!response.ok) {
-            throw new Error(
-              getErrorMessage(response, "Hapus event")
-            );
-          }
-
-          if (editingId === item.id) {
-            closeForm();
-          }
-
-          await loadEvents();
-
-          setStatus(
-            `Event "${item.title}" berhasil dihapus.`
-          );
-
-        } catch (error) {
-          setStatus(error.message, true);
-
-        } finally {
-          cancelEventButton.disabled = false;
-          cancelEventButton.textContent = "Hapus";
         }
+
+        if (
+          editingId !== null &&
+          String(editingId) === String(item.id)
+        ) {
+          closeForm();
+        }
+
+        await loadEvents();
+
+        setStatus(
+          `Event "${item.title}" berhasil dihapus.`
+        );
+
+      } catch (error) {
+        setStatus(error.message, true);
+
+        console.error("Gagal menghapus event:", error);
+
+        deleteButton.disabled = false;
+        deleteButton.textContent = "Hapus";
       }
-    );
+    });
 
     return row;
   }
@@ -547,7 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .trim()
       .toLowerCase();
 
-    const filtered = events.filter((item) =>
+    const filtered = events.filter(item =>
       String(item.title || "")
         .toLowerCase()
         .includes(keyword)
@@ -559,8 +660,9 @@ document.addEventListener("DOMContentLoaded", () => {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
 
-      cell.colSpan = 5;
+      cell.colSpan = 4;
       cell.className = "empty-state";
+
       cell.textContent = keyword
         ? "Event tidak ditemukan."
         : "Belum ada event.";
@@ -570,7 +672,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     } else {
       tableBody.append(
-        ...filtered.map((item) => renderRow(item))
+        ...filtered.map(item => renderRow(item))
       );
     }
 
@@ -588,9 +690,11 @@ document.addEventListener("DOMContentLoaded", () => {
     formVersion++;
 
     form.reset();
+
     clearMedia();
 
     editingId = null;
+    editingBranchId = null;
 
     formSection.hidden = true;
 
@@ -600,6 +704,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     formTitle.textContent = "Tambah Event";
+
     saveButton.textContent = "Simpan Event";
 
     setFormStatus("");
@@ -619,23 +724,28 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  // =========================================
+  // CREATE EVENT
+  // =========================================
+
   function openCreateForm() {
     if (saving) return;
 
     closeForm();
 
-    branchInput.value =
-      branchFilter.value === "gresik"
-        ? "1"
-        : branchFilter.value === "surabaya"
-          ? "2"
-          : "";
+    // Event baru otomatis berlaku untuk semua cabang.
+    editingBranchId = null;
 
     statusInput.value = "draft";
 
     showForm();
+
     titleInput.focus();
   }
+
+  // =========================================
+  // EDIT EVENT
+  // =========================================
 
   async function openEditForm(id) {
     if (saving) return;
@@ -650,7 +760,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!response.ok) {
       throw new Error(
-        getErrorMessage(response, "Mengambil detail")
+        await getErrorMessage(response, "Mengambil detail")
       );
     }
 
@@ -660,15 +770,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     editingId = id;
 
-    titleInput.value = detail.title || "";
+    // Mempertahankan cabang event lama secara internal.
+    // Tidak ditampilkan sebagai dropdown.
+    editingBranchId = detail.branchId ?? null;
 
-    branchInput.value = detail.branchId == null
-      ? ""
-      : String(detail.branchId);
+    titleInput.value = detail.title || "";
 
     statusInput.value = detail.status || "draft";
 
     startInput.value = toDateInput(detail.startAt);
+
     endInput.value = toDateInput(detail.endAt);
 
     descriptionInput.value =
@@ -678,17 +789,60 @@ document.addEventListener("DOMContentLoaded", () => {
       detail.registrationUrl || "";
 
     originalPoster = detail.poster || null;
+
     originalVideo = detail.video || null;
 
     posterInput.value = "";
-    videoInput.value = "";
 
     updateMediaPreview();
 
     formTitle.textContent = "Edit Event";
+
     saveButton.textContent = "Simpan Perubahan";
 
     showForm();
+  }
+
+  // =========================================
+  // VALIDASI FORM
+  // =========================================
+
+  function validateForm() {
+    const title = titleInput.value.trim();
+
+    const startAt = toApiDateTime(startInput.value);
+
+    const endAt = toApiDateTime(endInput.value);
+
+    if (!title) {
+      throw new Error("Nama event wajib diisi.");
+    }
+
+    if (!startAt || !endAt) {
+      throw new Error(
+        "Tanggal mulai dan selesai wajib diisi."
+      );
+    }
+
+    const startDate = new Date(startAt.replace(" ", "T"));
+
+    const endDate = new Date(endAt.replace(" ", "T"));
+
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate <= startDate
+    ) {
+      throw new Error(
+        "Waktu selesai harus setelah waktu mulai."
+      );
+    }
+
+    return {
+      title,
+      startAt,
+      endAt
+    };
   }
 
   // =========================================
@@ -699,68 +853,56 @@ document.addEventListener("DOMContentLoaded", () => {
     event.preventDefault();
 
     if (saving) return;
+
     if (!form.reportValidity()) return;
 
-    const title = titleInput.value.trim();
-    const startAt = toApiDateTime(startInput.value);
-    const endAt = toApiDateTime(endInput.value);
-
-    if (!title) {
-      setFormStatus(
-        "Nama event wajib diisi.",
-        true
-      );
-      titleInput.focus();
-      return;
-    }
-
-    if (!startAt || !endAt || endAt <= startAt) {
-      setFormStatus(
-        "Waktu selesai harus setelah waktu mulai.",
-        true
-      );
-      return;
-    }
-
-    const branchId = branchInput.value
-      ? Number(branchInput.value)
-      : null;
-
-    if (
-      branchId !== null &&
-      (!Number.isSafeInteger(branchId) || branchId <= 0)
-    ) {
-      setFormStatus(
-        "Cabang tidak valid.",
-        true
-      );
-      return;
-    }
-
-    const posterFile = posterInput.files?.[0] || null;
-    const videoFile = videoInput.files?.[0] || null;
+    let validated;
 
     try {
-      validateMedia(posterFile, "poster");
-      validateMedia(videoFile, "video");
+      validated = validateForm();
+
+      validateMedia(
+        posterInput.files?.[0],
+        "poster"
+      );
+
     } catch (error) {
       setFormStatus(error.message, true);
       return;
     }
 
+    const title = validated.title;
+
+    const startAt = validated.startAt;
+
+    const endAt = validated.endAt;
+
+    const posterFile = posterInput.files?.[0] || null;
+
     const editing = editingId !== null;
+
     const id = editingId;
 
+    // branchId tetap dikirim ke backend,
+    // tetapi tidak lagi diatur melalui form.
     const payload = {
       title,
-      branchId,
+
+      branchId: editingBranchId,
+
       description: descriptionInput.value.trim(),
+
       startAt,
+
       endAt,
+
       poster: originalPoster,
+
       video: originalVideo,
+
       registrationUrl:
         registrationInput.value.trim() || null,
+
       status: statusInput.value
     };
 
@@ -772,26 +914,17 @@ document.addEventListener("DOMContentLoaded", () => {
     addButton.disabled = true;
 
     saveButton.textContent = "Menyimpan...";
+
     setFormStatus("Menyiapkan event...");
 
     try {
-      // Upload poster baru apabila dipilih.
+      // Upload poster jika ada file baru.
       if (posterFile) {
         setFormStatus("Mengunggah poster...");
 
         payload.poster = await uploadMedia(
           posterFile,
           "poster"
-        );
-      }
-
-      // Upload video baru apabila dipilih.
-      if (videoFile) {
-        setFormStatus("Mengunggah video...");
-
-        payload.video = await uploadMedia(
-          videoFile,
-          "video"
         );
       }
 
@@ -805,37 +938,42 @@ document.addEventListener("DOMContentLoaded", () => {
 
       const response = await api(endpoint, {
         method: editing ? "PUT" : "POST",
+
         headers: {
           "Content-Type": "application/json",
           ...headers
         },
+
         body: JSON.stringify(payload)
       });
 
       if (!response.ok) {
         throw new Error(
-          getErrorMessage(
+          await getErrorMessage(
             response,
             editing ? "Edit event" : "Tambah event"
           )
         );
       }
 
-      const message = editing
+      const successMessage = editing
         ? `Event "${title}" berhasil diperbarui.`
         : `Event "${title}" berhasil ditambahkan.`;
 
       saving = false;
+
       closeForm();
 
-      branchFilter.value = "";
+      // Reset pencarian agar event yang baru disimpan terlihat.
       searchInput.value = "";
 
       await loadEvents();
-      setStatus(message);
+
+      setStatus(successMessage);
 
     } catch (error) {
       setFormStatus(error.message, true);
+
       console.error(
         "Gagal menyimpan event:",
         error
@@ -860,16 +998,13 @@ document.addEventListener("DOMContentLoaded", () => {
   // EVENT LISTENERS
   // =========================================
 
-  branchFilter.addEventListener(
-    "change",
-    loadEvents
-  );
-
+  // Pencarian Event
   searchInput.addEventListener(
     "input",
     renderEvents
   );
 
+  // Tambah Event
   addButton.addEventListener("click", () => {
     if (saving) return;
 
@@ -880,6 +1015,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
+  // Tutup Form
   closeButton.addEventListener(
     "click",
     closeForm
@@ -890,6 +1026,7 @@ document.addEventListener("DOMContentLoaded", () => {
     closeForm
   );
 
+  // Simpan Event
   form.addEventListener(
     "submit",
     saveEvent
@@ -900,5 +1037,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // =========================================
 
   closeForm();
+
   loadEvents();
+
 });

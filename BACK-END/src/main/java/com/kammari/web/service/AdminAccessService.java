@@ -1,4 +1,3 @@
-
 package com.kammari.web.service;
 
 import java.security.Principal;

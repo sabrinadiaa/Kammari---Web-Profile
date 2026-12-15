@@ -22,18 +22,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const saveButton = $("saveCategory");
 
   const requiredElements = [
-    body, modal, form, message, formMessage,
-    addButton, cancelButton, saveButton,
+    body,
+    modal,
+    form,
+    message,
+    formMessage,
+    addButton,
+    cancelButton,
+    saveButton,
     $("categorySearch"),
-    $("categoryGroupFilter"),
-    $("categoryStatusFilter"),
     $("categoryCount"),
     $("categoryModalTitle"),
-    $("categoryName"),
-    $("categoryGroup"),
-    $("categoryOrder"),
-    $("categoryDescription"),
-    $("categoryActive")
+    $("categoryName")
   ];
 
   if (requiredElements.some(element => !element)) {
@@ -65,17 +65,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }[char]));
   }
 
-  function isActive(value) {
-    return value === true ||
-      value === 1 ||
-      value === "1" ||
-      value === "true";
-  }
-
-  function formatNumber(value) {
-    return Number(value || 0).toLocaleString("id-ID");
-  }
-
   function setStatus(text, error = false) {
     message.textContent = text;
     message.style.color = error ? "#A33C32" : "";
@@ -86,6 +75,12 @@ document.addEventListener("DOMContentLoaded", () => {
     formMessage.style.color = error
       ? "#A33C32"
       : "#426A47";
+  }
+
+  function getCategory(id) {
+    return rows.find(
+      item => Number(item.id) === Number(id)
+    );
   }
 
   // =========================================
@@ -111,7 +106,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     switch (response.status) {
       case 400:
-        return "Data kategori tidak valid. Periksa kembali isian.";
+        return "Data kategori tidak valid. Periksa kembali nama kategori.";
 
       case 401:
         return "Sesi login berakhir. Silakan login kembali.";
@@ -217,6 +212,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
       render();
 
+      if (showLoading) {
+        setStatus("");
+      }
+
       return true;
 
     } catch (error) {
@@ -226,7 +225,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       body.innerHTML = `
         <tr>
-          <td colspan="6" class="empty-state">
+          <td colspan="2" class="empty-state">
             ${esc(error.message)}
           </td>
         </tr>
@@ -246,21 +245,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const keyword = $("categorySearch")
       .value.trim().toLowerCase();
 
-    const group = $("categoryGroupFilter").value;
-    const status = $("categoryStatusFilter").value;
-
     const filtered = rows.filter(row => {
       const name = String(row.name || "").toLowerCase();
-      const active = isActive(row.isActive);
-
-      return (
-        (!keyword || name.includes(keyword)) &&
-        (!group || row.groupType === group) &&
-        (
-          status === "" ||
-          String(active) === status
-        )
-      );
+      return !keyword || name.includes(keyword);
     });
 
     $("categoryCount").textContent =
@@ -269,66 +256,43 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!filtered.length) {
       body.innerHTML = `
         <tr>
-          <td colspan="6" class="empty-state">
-            Kategori tidak ditemukan.
+          <td colspan="2" class="empty-state">
+            ${rows.length
+              ? "Kategori tidak ditemukan."
+              : "Belum ada kategori."}
           </td>
         </tr>
       `;
       return;
     }
 
-    body.innerHTML = filtered.map(row => {
-      const active = isActive(row.isActive);
+    body.innerHTML = filtered.map(row => `
+      <tr>
+        <td>
+          <strong>${esc(row.name)}</strong>
+        </td>
 
-      return `
-        <tr>
-          <td>
-            <strong>${esc(row.name)}</strong>
-            <small class="table-subtext">
-              ${esc(row.slug)}
-            </small>
-          </td>
+        <td>
+          <div class="actions">
+            <button
+              type="button"
+              class="secondary-button"
+              data-edit-category="${Number(row.id)}"
+            >
+              Edit
+            </button>
 
-          <td>
-            ${row.groupType === "makanan"
-              ? "Makanan"
-              : "Minuman"}
-          </td>
-
-          <td>
-            ${formatNumber(row.menuCount)} menu
-          </td>
-
-          <td>
-            ${formatNumber(row.sortOrder)}
-          </td>
-
-          <td>
-            <span class="admin-badge ${active ? "success" : "muted"}">
-              ${active ? "Aktif" : "Nonaktif"}
-            </span>
-          </td>
-
-          <td>
-            <div class="actions">
-              <button
-                type="button"
-                class="secondary-button"
-                data-edit="${Number(row.id)}">
-                Edit
-              </button>
-
-              <button
-                type="button"
-                class="delete-button"
-                data-delete="${Number(row.id)}">
-                Hapus
-              </button>
-            </div>
-          </td>
-        </tr>
-      `;
-    }).join("");
+            <button
+              type="button"
+              class="danger-button"
+              data-delete-category="${Number(row.id)}"
+            >
+              Hapus
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
   }
 
   // =========================================
@@ -347,18 +311,6 @@ document.addEventListener("DOMContentLoaded", () => {
       : "Tambah Kategori";
 
     $("categoryName").value = row?.name || "";
-
-    $("categoryGroup").value =
-      row?.groupType || "makanan";
-
-    $("categoryOrder").value =
-      row?.sortOrder ?? 0;
-
-    $("categoryDescription").value =
-      row?.description || "";
-
-    $("categoryActive").checked =
-      row ? isActive(row.isActive) : true;
 
     saveButton.textContent = row
       ? "Simpan Perubahan"
@@ -414,27 +366,28 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // =========================================
-  // SEARCH & FILTER
+  // SEARCH
   // =========================================
 
   $("categorySearch").addEventListener("input", render);
-
-  $("categoryGroupFilter").addEventListener("change", render);
-
-  $("categoryStatusFilter").addEventListener("change", render);
 
   // =========================================
   // EDIT & DELETE
   // =========================================
 
   body.addEventListener("click", async event => {
-    const editButton = event.target.closest("[data-edit]");
-    const deleteButton = event.target.closest("[data-delete]");
+
+    const editButton = event.target.closest(
+      "[data-edit-category]"
+    );
+
+    const deleteButton = event.target.closest(
+      "[data-delete-category]"
+    );
 
     if (editButton) {
-      const id = Number(editButton.dataset.edit);
-
-      const row = rows.find(item => Number(item.id) === id);
+      const id = Number(editButton.dataset.editCategory);
+      const row = getCategory(id);
 
       if (row) {
         openModal(row);
@@ -445,9 +398,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (!deleteButton || busy) return;
 
-    const id = Number(deleteButton.dataset.delete);
-
-    const row = rows.find(item => Number(item.id) === id);
+    const id = Number(deleteButton.dataset.deleteCategory);
+    const row = getCategory(id);
 
     if (!row) return;
 
@@ -457,6 +409,8 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     if (!confirmed) return;
+
+    busy = true;
 
     deleteButton.disabled = true;
     deleteButton.textContent = "Menghapus...";
@@ -499,6 +453,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
       deleteButton.disabled = false;
       deleteButton.textContent = "Hapus";
+
+    } finally {
+      busy = false;
     }
   });
 
@@ -508,41 +465,38 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function validateForm() {
     const name = $("categoryName").value.trim();
-    const group = $("categoryGroup").value;
-    const orderRaw = $("categoryOrder").value;
-    const order = Number(orderRaw);
-    const description = $("categoryDescription").value.trim();
 
     if (!name) {
       throw new Error("Nama kategori wajib diisi.");
     }
 
     if (name.length > 150) {
-      throw new Error("Nama kategori maksimal 150 karakter.");
+      throw new Error(
+        "Nama kategori maksimal 150 karakter."
+      );
     }
 
-    if (!["makanan", "minuman"].includes(group)) {
-      throw new Error("Pilih kelompok Makanan atau Minuman.");
-    }
+    const existing = editingId !== null
+      ? getCategory(editingId)
+      : null;
 
-    if (
-      orderRaw === "" ||
-      !Number.isInteger(order) ||
-      order < 0
-    ) {
-      throw new Error("Urutan kategori harus berupa bilangan bulat positif atau nol.");
-    }
-
-    if (description.length > 2000) {
-      throw new Error("Deskripsi maksimal 2000 karakter.");
-    }
+    /*
+     * Field internal dipertahankan untuk kompatibilitas
+     * dengan kontrak backend yang lama.
+     *
+     * Field tersebut tidak ditampilkan pada antarmuka.
+     */
 
     return {
       name,
-      groupType: group,
-      sortOrder: order,
-      description: description || null,
-      isActive: $("categoryActive").checked
+
+      groupType: existing?.groupType || "makanan",
+
+      sortOrder: existing?.sortOrder ?? 0,
+
+      description: existing?.description ?? null,
+
+      isActive: existing?.isActive ?? true
     };
   }
 

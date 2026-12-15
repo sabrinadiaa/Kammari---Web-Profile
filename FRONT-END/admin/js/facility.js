@@ -43,6 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let facilities = [];
   let editingId = null;
+  let editingMetadata = null;
   let originalImage = null;
   let previewUrl = null;
   let saving = false;
@@ -312,22 +313,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const branchCell = document.createElement("td");
     branchCell.textContent = item.branchName || "-";
 
-    const typeCell = document.createElement("td");
-    typeCell.textContent =
-      item.type === "highlight" ? "Highlight" : "Fasilitas";
+    const descriptionCell = document.createElement("td");
+    descriptionCell.textContent = item.description || "-";
 
-    const availabilityCell = document.createElement("td");
-    const availability = document.createElement("span");
-
-    availability.className = item.isAvailable
-      ? "status-pill"
-      : "status-pill unavailable";
-
-    availability.textContent = item.isAvailable
-      ? "Tersedia"
-      : "Tidak tersedia";
-
-    availabilityCell.appendChild(availability);
+    const photoCell = document.createElement("td");
+    if (item.image) {
+      const image = document.createElement("img");
+      image.src = resolveMediaUrl(item.image);
+      image.alt = `Foto ${item.name || "fasilitas"}`;
+      image.loading = "lazy";
+      image.className = "facility-table-image";
+      photoCell.appendChild(image);
+    } else {
+      photoCell.textContent = "—";
+    }
 
     const actionCell = document.createElement("td");
     actionCell.className = "facility-actions";
@@ -344,13 +343,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     actionCell.append(editButton, deleteButton);
 
-    row.append(
-      nameCell,
-      branchCell,
-      typeCell,
-      availabilityCell,
-      actionCell
-    );
+    row.append(nameCell, branchCell, descriptionCell, photoCell, actionCell);
 
     editButton.addEventListener("click", async () => {
       if (saving || deleting) return;
@@ -463,6 +456,7 @@ document.addEventListener("DOMContentLoaded", () => {
     form.reset();
 
     editingId = null;
+    editingMetadata = null;
     originalImage = null;
 
     revokePreviewUrl();
@@ -500,9 +494,9 @@ document.addEventListener("DOMContentLoaded", () => {
           ? "2"
           : "";
 
-    typeInput.value = "facility";
-    orderInput.value = "0";
-    availableInput.checked = true;
+    if (typeInput) typeInput.value = "facility";
+    if (orderInput) orderInput.value = "0";
+    if (availableInput) availableInput.checked = true;
 
     showForm();
     nameInput.focus();
@@ -530,14 +524,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (version !== formVersion) return;
 
     editingId = id;
+    editingMetadata = detail;
 
     nameInput.value = detail.name ?? "";
     branchInput.value = String(detail.branchId ?? "");
-    typeInput.value = detail.type ?? "facility";
-    orderInput.value = detail.sortOrder ?? 0;
+    if (typeInput) typeInput.value = detail.type ?? "facility";
+    if (orderInput) orderInput.value = detail.sortOrder ?? 0;
     descriptionInput.value = detail.description ?? "";
-    iconInput.value = detail.icon ?? "";
-    availableInput.checked = detail.isAvailable === true;
+    if (iconInput) iconInput.value = detail.icon ?? "";
+    if (availableInput) availableInput.checked = detail.isAvailable === true;
 
     originalImage = detail.image || null;
     imageInput.value = "";
@@ -562,7 +557,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const name = nameInput.value.trim();
     const branchId = Number(branchInput.value);
-    const sortOrder = Number(orderInput.value);
+    const sortOrder = orderInput ? Number(orderInput.value) : 0;
     const file = imageInput.files?.[0] || null;
 
     if (!name) {
@@ -578,16 +573,6 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (
-      !Number.isSafeInteger(sortOrder) ||
-      sortOrder < 0
-    ) {
-      setFormStatus(
-        "Urutan harus bilangan bulat positif atau nol.",
-        true
-      );
-      return;
-    }
 
     try {
       validateImage(file);
@@ -604,10 +589,10 @@ document.addEventListener("DOMContentLoaded", () => {
       name,
       description: descriptionInput.value.trim(),
       image: originalImage,
-      icon: iconInput.value.trim() || null,
-      type: typeInput.value,
-      isAvailable: availableInput.checked,
-      sortOrder
+      icon: editingMetadata?.icon ?? null,
+      type: editingMetadata?.type || "facility",
+      isAvailable: editingMetadata ? editingMetadata.isAvailable !== false : true,
+      sortOrder: editingMetadata?.sortOrder ?? 0
     };
 
     saving = true;

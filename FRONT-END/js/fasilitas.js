@@ -22,6 +22,28 @@
 
 
 /* ==========================================================
+   0. BACKEND URL CONFIGURATION
+========================================================== */
+
+// Halaman pengunjung dapat berjalan di port 80/Laragon,
+// sedangkan API dan file upload dilayani Spring Boot di port 8080.
+const KAMMARI_BACKEND_ORIGIN = (() => {
+  const { protocol, hostname, port } = window.location;
+
+  // Jika halaman sedang dibuka dari Spring Boot, gunakan origin yang sama.
+  if (port === "8080") {
+    return window.location.origin;
+  }
+
+  return `${protocol}//${hostname}:8080`;
+})();
+
+function kammariApiUrl(path) {
+  return new URL(path, `${KAMMARI_BACKEND_ORIGIN}/`).href;
+}
+
+
+/* ==========================================================
    1. FACILITY IMAGE RESOLVER
 ========================================================== */
 
@@ -60,10 +82,9 @@ function resolveKammariFacilityImage(value) {
       return "";
     }
 
-    return new URL(
-      "/" + path,
-      window.location.origin
-    ).href;
+    // Foto upload berasal dari backend Spring Boot (localhost:8080),
+    // bukan dari origin frontend/Laragon.
+    return kammariApiUrl("/" + path);
   }
 
   // Existing frontend assets
@@ -355,7 +376,7 @@ function getKammariPhotoPool(result, branch) {
       if (!cache[slug]) {
 
         const response = await fetch(
-          `/api/facilities?branch=${encodeURIComponent(slug)}`,
+          kammariApiUrl(`/api/facilities?branch=${encodeURIComponent(slug)}`),
           { cache: "no-store" }
         );
 
@@ -567,7 +588,7 @@ function getKammariPhotoPool(result, branch) {
   async function getBranchPhotos(branch) {
 
     const response = await fetch(
-      `/api/facilities?branch=${encodeURIComponent(branch)}`,
+      kammariApiUrl(`/api/facilities?branch=${encodeURIComponent(branch)}`),
       { cache: "no-store" }
     );
 
@@ -1043,7 +1064,7 @@ async function loadFacilityHeroCarousel(branch = "gresik") {
   try {
 
     const response = await fetch(
-      `/api/facilities?branch=${encodeURIComponent(branch)}`,
+      kammariApiUrl(`/api/facilities?branch=${encodeURIComponent(branch)}`),
       { cache: "no-store" }
     );
 
@@ -1058,20 +1079,46 @@ async function loadFacilityHeroCarousel(branch = "gresik") {
       branch
     );
 
-    const fotoHighlight = semuaFoto.filter(
-      item => item.type === "highlight"
+   
+    // Ambil semua foto yang memiliki URL valid.
+    const fotoTersedia = semuaFoto.filter(item =>
+      item.image &&
+      resolveKammariFacilityImage(item.image)
     );
 
-    const items = branch === "surabaya"
+    let items;
 
-      ? (
-          fotoHighlight.length
-            ? fotoHighlight.slice(0, 4)
-            : semuaFoto.slice(0, 4)
-        )
+    if (branch === "surabaya") {
 
-      : semuaFoto.slice(0, 5);
+      // Prioritaskan foto hasil upload Admin Surabaya.
+      const fotoAdmin = fotoTersedia.filter(item =>
+        String(item.image || "")
+          .trim()
+          .replace(/\\/g, "/")
+          .replace(/^\/+/, "")
+          .startsWith("uploads/facilities/")
+      );
 
+      // Foto lainnya menjadi pelengkap.
+      const fotoBawaan = fotoTersedia.filter(item =>
+        !String(item.image || "")
+          .trim()
+          .replace(/\\/g, "/")
+          .replace(/^\/+/, "")
+          .startsWith("uploads/facilities/")
+      );
+
+      items = [
+        ...fotoAdmin,
+        ...fotoBawaan
+      ].slice(0, 4);
+
+    } else {
+
+      // Gresik tetap seperti sebelumnya.
+      items = fotoTersedia.slice(0, 5);
+
+    }
 
     if (!items.length) {
 
@@ -1081,9 +1128,7 @@ async function loadFacilityHeroCarousel(branch = "gresik") {
       return;
     }
 
-
     let current = 0;
-
 
     // Resolve image URL
     const getImageUrl = value => {
@@ -1563,7 +1608,7 @@ if (document.body.dataset.page === "fasilitas") {
     try {
 
       const response = await fetch(
-        `/api/facilities?branch=${encodeURIComponent(branch)}`,
+        kammariApiUrl(`/api/facilities?branch=${encodeURIComponent(branch)}`),
         { cache: "no-store" }
       );
 
@@ -1584,17 +1629,16 @@ if (document.body.dataset.page === "fasilitas") {
       );
 
 
-      // Surabaya: facility type
-      const fotoSudutSurabaya = semuaFoto.filter(
-        item => item.type === "facility"
+      // Foto Admin Surabaya tidak selalu memiliki type "facility".
+      // Ambil semua item yang memiliki URL gambar valid.
+      const fotoSurabayaTersedia = semuaFoto.filter(item =>
+        item.image && getImageUrl(item.image)
       );
 
-
-      // Keep previous gallery distribution
+      // Pertahankan distribusi galeri Gresik yang sudah ada.
+      // Galeri Surabaya memakai foto fasilitas yang tersedia.
       const pilihan = branch === "surabaya"
-
-        ? fotoSudutSurabaya.slice(0, 4)
-
+        ? fotoSurabayaTersedia.slice(0, 4)
         : semuaFoto.slice(5, 9);
       const photos = pilihan
         .map(item => ({

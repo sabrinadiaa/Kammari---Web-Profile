@@ -110,6 +110,13 @@
 
     const single = slots.length < 2;
     prevBtn.hidden = nextBtn.hidden = single;
+    updateActiveSlot();
+  }
+
+  function updateActiveSlot() {
+    wheel.querySelectorAll(".mf-slot").forEach((slot, j) => {
+      slot.classList.toggle("is-active", j === current);
+    });
   }
 
   function showText(i, instant) {
@@ -132,6 +139,7 @@
     current = ((current + delta) % S + S) % S;
     rotate += delta * step;                        // roda berputar searah jarum jam saat "berikutnya"
     wheel.style.setProperty("--rotate", rotate + "deg");
+    updateActiveSlot();
     showText(current % menus.length);
   }
 

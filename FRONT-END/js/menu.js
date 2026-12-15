@@ -542,6 +542,6 @@
 
   /* ---------- MULAI ---------- */
 
-  setBranch(null);
+  setBranch("gresik");
 
 })();

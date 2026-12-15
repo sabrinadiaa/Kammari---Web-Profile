@@ -206,7 +206,7 @@ body[data-page="menu"] .menu-endnote__art {
   z-index: 1;
   width: min(92%, 760px);
   margin-inline: auto;
-  margin-bottom: calc(-1 * min(6.8vw, 56px));
+  margin-bottom: clamp(16px, 2.5vw, 32px);
   pointer-events: none;
 }
 
